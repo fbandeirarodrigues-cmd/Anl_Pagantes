@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Cobrança Fatura 11/26</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Paleta oficial Águas do Rio (skill cores-aguas). Os nomes antigos (--b900...) ficam como apelidos
+   para o layout original continuar igual: marinho = principal · laranja = alerta · ciano = ativo. */
+:root{
+  /* casca do site */
+  --navy:#102840; --blue:#176b9c; --cyan:#16a5b8; --bgsite:#f3f6f9;
+  /* painel e relatório */
+  --preto:#05050D; --marinho:#1A2740; --azul:#394D73; --azul-claro:#49668C;
+  --linha:#dbe4ec; --tint:#e7f0f6; --zebra:#f7fafc; --laranja:#E8710A; --laranja-texto:#C2560C;
+  --atencao-fundo:#ffedd5; --atencao-borda:#f59e0b; --atencao-texto:#9a3412;
+  --graf-anterior:#A7B5CB; --graf-atual:#1A2740; --op-medio:#C9D6E3;
+  /* apelidos usados pelo layout */
+  --ink:#1f2d3d; --muted:#64748b; --line:var(--linha); --bg:#FFFFFF; --panel:#f8fafc;
+  --b900:var(--marinho); --b700:var(--azul); --b500:var(--graf-atual); --b300:var(--op-medio); --b100:var(--tint);
+  --display:'IBM Plex Sans','Segoe UI',Arial,sans-serif; --body:'IBM Plex Sans','Segoe UI',Arial,sans-serif;
+  --cond:'IBM Plex Sans Condensed','IBM Plex Sans','Segoe UI',Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bgsite);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;color-scheme:light}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 56px}
+/* cabeçalho do site (casca) com o botão de pasta */
+.topo{background:linear-gradient(120deg,#102840,#174f70);color:#fff}
+.topo .in{max-width:1180px;margin:0 auto;padding:22px 20px 18px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.eyebrow{color:#9fe1e7;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01em;margin:0;text-wrap:balance;color:#fff}
+.sub{color:#c8d6e5;margin-top:4px}
+.stamp{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;white-space:nowrap}
+.stamp:empty{display:none}
+.pastabar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18)}
+.hbtn{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:8px 14px;font:600 13px var(--body);cursor:pointer}
+.hbtn:hover{background:rgba(255,255,255,.22)}.hbtn[hidden]{display:none}
+.pstat{display:flex;align-items:center;gap:8px;font-size:12px;color:#bfe0eb;min-width:0}
+.pstat .dot{width:9px;height:9px;border-radius:50%;background:#fca5a5;flex:none}
+.pstat.on .dot{background:#86efac}
+.paviso{flex-basis:100%;font-size:12px;color:#bfe0eb}
+.paviso.erro{color:#fff;background:#9a3412;border-radius:8px;padding:8px 12px}
+.paviso:empty{display:none}
+/* estado vazio: antes de conectar a pasta */
+.vazio{max-width:760px;margin:12px auto 36px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--marinho);border-radius:12px;padding:24px 26px}
+.vazio h2{font-family:var(--display);color:var(--marinho);margin:0 0 8px;font-size:19px}
+.vazio ul{padding-left:20px}.vazio li{margin:4px 0}.vazio code{background:var(--tint);border-radius:4px;padding:1px 6px;font-size:13px}
+.vazio .obs{color:var(--azul-claro);font-size:12px;margin-top:14px}
+.vazio[hidden],#painel[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 22px}
+.kpi{background:#fff;border:1px solid var(--line);border-top:4px solid var(--marinho);border-radius:10px;padding:14px 14px 12px;min-width:0}
+.kpi.hot{background:var(--b900);border-color:var(--b900);border-top-color:var(--cyan);color:#fff}
+.kpi.hot .l,.kpi.hot .s{color:#c8d6e5}
+.kpi .l{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--azul-claro)}
+.kpi .v{font-family:var(--display);font-weight:700;font-size:26px;margin:6px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;background:#fff;min-width:0}
+.card h2{font-family:var(--display);font-size:15px;font-weight:700;margin:0 0 2px;color:var(--b900)}
+.card .note{color:var(--muted);font-size:12px;margin-bottom:14px}
+.rows{display:flex;flex-direction:column;gap:11px}
+.r{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}
+.r .n{font-size:13px;font-weight:500}
+.r .bar{position:relative;height:24px;background:var(--b100);border-radius:6px;overflow:hidden}
+.r .fill{position:absolute;inset:0 auto 0 0;background:var(--b500);border-radius:6px;min-width:3px}
+.r .t{position:absolute;inset:0;display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.r:hover .fill{background:var(--b700)}
+.r.k0 .fill{background:var(--b900)}
+.cols{display:flex;align-items:flex-end;gap:18px;height:210px;padding:0 6px;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.col .top{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:4px;white-space:nowrap}
+.col .blk{width:100%;max-width:90px;background:var(--b500);border-radius:6px 6px 0 0}
+.col:hover .blk{background:var(--b700)}
+.cl{display:flex;gap:18px;padding:8px 6px 0}.cl div{flex:1;text-align:center;font-size:12px;color:var(--muted)}.cl b{display:block;color:var(--ink);font-variant-numeric:tabular-nums}
+.full{margin-top:16px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--b700);border-radius:999px;padding:6px 14px;font:600 12px var(--body);cursor:pointer}
+.chip:hover{background:var(--b100)}
+.chip[aria-pressed=true]{background:var(--b700);border-color:var(--b700);color:#fff}
+input[type=search]{flex:1;min-width:200px;max-width:340px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:14px var(--body);color:var(--ink)}
+:focus-visible{outline:3px solid var(--b300);outline-offset:2px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:780px}
+th{background:var(--b900);color:#fff;font-size:11px;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:10px 12px;white-space:nowrap;position:sticky;top:0}
+td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:middle}
+tbody tr:nth-child(even){background:var(--panel)}
+tbody tr:hover{background:var(--b100)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cli b{font-weight:600}.cli small{display:block;color:var(--muted);font-size:11px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+.pill.a{background:var(--b900);color:#fff}.pill.m{background:#fff;color:var(--b700);border:1px solid var(--b300)}
+.tag{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;color:var(--b700);background:var(--b100);border-radius:4px;padding:1px 6px;vertical-align:middle}
+.more{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--muted);font-size:12px;gap:10px;flex-wrap:wrap}
+.btn{border:0;background:var(--b700);color:#fff;border-radius:8px;padding:8px 16px;font:600 13px var(--body);cursor:pointer}.btn:hover{background:var(--b900)}.btn[hidden]{display:none}
+footer{margin-top:24px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+footer p{margin:4px 0}
+@media (max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.r{grid-template-columns:110px 1fr}h1{font-size:21px}}
+@media (prefers-reduced-motion:no-preference){.fill,.blk{transition:background .15s}}
+
+.xbtn{border:0;background:var(--b700);color:#fff;border-radius:8px;padding:9px 16px;font:600 13px var(--body);cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.xbtn:hover{background:var(--b900)}.xbtn[hidden]{display:none}
+.xbtn.ghost{background:#fff;color:var(--b700);border:1px solid var(--b300)}.xbtn.ghost:hover{background:var(--b100)}
+.sp{flex:1}
+.msg{font-size:12px;color:var(--muted);min-height:18px;margin-top:8px}
+.rk{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--b100);color:var(--b900);font-weight:700;font-size:12px;align-items:center;justify-content:center}
+.def{border-left:4px solid var(--b700);background:var(--panel);border-radius:0 10px 10px 0;padding:14px 16px;margin:6px 0 16px}
+.def p{margin:0}.def .big{font-family:var(--display);font-weight:700;font-size:16px;color:var(--b900);text-wrap:balance}
+.pg{display:flex;gap:8px;align-items:center}
+.btn.sec{background:#fff;color:var(--b700);border:1px solid var(--b300)}.btn.sec:hover{background:var(--b100)}.btn:disabled{opacity:.4;cursor:default}
+.params{margin-top:22px;border-top:3px solid var(--b700);padding-top:18px}
+.params h2{font-family:var(--display);font-size:18px;color:var(--b900);margin:0 0 4px}
+.pcards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.pc{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff}
+.pc.alta{border-top:4px solid var(--b900)}.pc.media{border-top:4px solid var(--b300)}
+.pc h3{margin:0 0 8px;font-family:var(--display);font-size:15px}
+.pc ol{margin:0;padding-left:18px}.pc li{margin:4px 0}
+.pt{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;border-collapse:separate;border-spacing:0}
+.pt th{position:static;background:var(--b100);color:var(--b900);width:260px;text-transform:none;letter-spacing:0;font-size:13px;vertical-align:top}
+.pt td{border-top:1px solid var(--line)}.pt tr:first-child th,.pt tr:first-child td{border-top:0}
+.pt .val{display:inline-block;background:var(--b900);color:#fff;border-radius:6px;padding:1px 8px;font-weight:700;font-variant-numeric:tabular-nums;margin-right:6px;white-space:nowrap}
+@media (max-width:980px){.pcards{grid-template-columns:1fr}.pt th{width:150px}}
+.lab{font-size:12px;font-weight:600;color:var(--muted)}
+.xbtn.sm{padding:6px 12px;font-size:12px}
+.sit td,.sit th{white-space:nowrap;padding:8px 9px;font-size:13px}
+.sit tfoot td{background:var(--b100);font-weight:700;border-top:2px solid var(--b700)}
+.sit .n0{color:#94a3b8}
+.ms{position:relative;display:inline-block}
+.msb{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:210px;max-width:300px;border:1px solid var(--b300);border-radius:8px;padding:7px 10px;font:600 13px var(--body);color:var(--b900);background:#fff;cursor:pointer}
+.msb:hover{background:var(--b100)}.mst{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msb.on{background:var(--b100);border-color:var(--b700)}
+.msp{position:absolute;top:calc(100% + 4px);left:0;z-index:30;width:320px;max-width:86vw;background:#fff;border:1px solid var(--b300);border-radius:10px;box-shadow:0 10px 28px rgba(26,39,64,.18);padding:10px}
+.msp[hidden]{display:none}
+.mss{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:13px var(--body);color:var(--ink)}
+.msa{display:flex;justify-content:space-between;margin:8px 2px 4px}
+.lnk{border:0;background:none;color:var(--b700);font:600 12px var(--body);cursor:pointer;padding:2px 0}.lnk:hover{text-decoration:underline}
+.mso{max-height:260px;overflow-y:auto}
+.opt{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:6px;cursor:pointer;font-size:13px}
+.opt:hover{background:var(--b100)}.opt span{flex:1;min-width:0}.opt em{font-style:normal;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.opt input{accent-color:var(--b700);width:15px;height:15px}
+.none{color:var(--muted);padding:8px 4px;font-size:13px}
+.catsel{border:1px solid var(--b300);border-radius:8px;padding:7px 10px;font:600 13px var(--body);color:var(--b900);background:#fff;min-width:200px}
+.cli{min-width:200px}
+td,th{padding-left:9px;padding-right:9px}
+
+.sdk{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:6px 0 16px}
+.sdk .kpi .v{font-size:22px}
+.rw{display:grid;grid-template-columns:190px 1fr;gap:10px;align-items:center;margin-bottom:9px}
+.rw .n{font-size:13px;font-weight:500}
+.ckt td{white-space:normal}
+.warn{background:#ffedd5!important;color:#9a3412}
+.tag.w{background:#ffedd5;color:#9a3412}
+@media (max-width:980px){.sdk{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.rw{grid-template-columns:130px 1fr}}
+.fxtb td,.fxtb th{padding:8px 6px;font-size:12px}
+.acc{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:#fff}
+.acc>summary{cursor:pointer;list-style:none;font:700 14px var(--display);color:var(--b900);padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary::after{content:'▾';color:var(--b700);transition:transform .15s}
+.acc[open]>summary::after{transform:rotate(180deg)}
+.acc[open]{padding-bottom:14px}
+.acc>summary:hover{color:var(--b700)}
+.accs>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.accs>summary::-webkit-details-marker{display:none}
+.accs>summary h2{margin:0!important}
+.accs>summary .sh{min-width:0}
+.accs .ss,.accs .note.ss{color:var(--muted);font-size:13px;margin:3px 0 0;font-weight:500}
+.accs>summary:hover h2{color:var(--b700)}
+.accs .def{margin-top:4px}
+.accs>summary::after{content:'▾';color:var(--b700);font-size:16px;transition:transform .15s}
+.accs[open]>summary::after{transform:rotate(180deg)}
+.accs[open]>summary{margin-bottom:12px}
+/* Significado das cores (cores-aguas): marinho = principal · laranja = alerta · ciano = ativo */
+.btn,.xbtn{background:var(--navy)}.btn:hover,.xbtn:hover{background:var(--blue)}
+.btn.sec,.xbtn.ghost{background:#fff;color:var(--blue);border:1px solid var(--b300)}.btn.sec:hover,.xbtn.ghost:hover{background:var(--tint)}
+.chip{color:var(--blue)}.chip[aria-pressed=true]{background:var(--marinho);border-color:var(--marinho);color:#fff;box-shadow:inset 0 -3px 0 var(--cyan)}
+.lnk{color:var(--blue)}
+:focus-visible{outline-color:var(--cyan)}
+tbody tr:nth-child(even){background:var(--zebra)}
+tbody tr:hover{background:var(--tint)}
+.r:hover .fill,.col:hover .blk{background:var(--azul)}
+.r.k0 .fill{background:var(--laranja)}.r.k0:hover .fill{background:var(--laranja-texto)}
+.pill.a{background:var(--laranja-texto);color:#fff}
+.pc.alta{border-top-color:var(--laranja)}.pc.media{border-top-color:var(--graf-anterior)}
+.def{border-left-color:var(--marinho)}.params{border-top-color:var(--marinho)}.sit tfoot td{border-top-color:var(--marinho)}
+.tag{color:var(--marinho)}
+td.num,.kpi .s,.col .top,.cl b,.r .t{font-family:var(--cond)}
+</style>
+</head>
+<body>
+<div class="topo"><div class="in">
+<header>
+  <div>
+    <div class="eyebrow">Águas do Rio · Superintendência Interior</div>
+    <h1>Painel de cobrança · Fatura 11/26</h1>
+    <div class="sub">Clientes que pagaram em outubro · São Gonçalo, Maricá, Itaboraí, Tanguá e Saquarema</div>
+  </div>
+  <div class="stamp" id="stamp"></div>
+</header>
+<div class="pastabar">
+  <button type="button" class="hbtn" id="btnPasta">📁 Conectar pasta</button>
+  <button type="button" class="hbtn" id="btnClassico" hidden>Modo alternativo</button>
+  <div class="pstat" id="pstat" role="status"><span class="dot" aria-hidden="true"></span><span id="ptxt">Nenhuma pasta conectada. Os dados ficam no seu computador e não vão para a internet.</span></div>
+  <div class="paviso" id="paviso" role="alert"></div>
+</div>
+</div></div>
+<div class="wrap">
+<section class="vazio" id="vazio" aria-labelledby="vh">
+  <h2 id="vh">Conecte a pasta com os dados da cobrança</h2>
+  <p>Este painel não guarda dados de clientes. Ele lê os arquivos direto da pasta que você escolher, no seu PC ou no OneDrive/SharePoint, e não envia nada para servidor.</p>
+  <p>A pasta (ou uma subpasta dela) precisa ter:</p>
+  <ul>
+    <li><code>resumo.json</code>: indicadores e totais (objetos <code>D</code> e <code>SD</code>);</li>
+    <li><code>data.json</code>: clientes com fatura 11/26 vencida;</li>
+    <li><code>sdc.json</code>: clientes com saldo vencido no SDC.</li>
+  </ul>
+  <p>Também serve o <b>HTML independente</b> antigo (<code>Painel_Cobranca_Fatura_11-26.html</code>): se ele estiver na pasta, o painel tira os dados de dentro dele.</p>
+  <button type="button" class="btn" id="btnPasta2">📁 Conectar pasta</button>
+  <p class="obs">Use o Chrome ou o Edge no computador. Na primeira vez, marque "Permitir em todas as visitas" para a pasta abrir sozinha nas próximas. No Firefox ou no celular, use o modo alternativo.</p>
+</section>
+<main id="painel" hidden>
+
+<section class="kpis" id="kpis" aria-label="Indicadores"></section>
+
+<section class="grid">
+  <div class="card"><h2>Situação da fatura 11/26</h2><div class="note">Clientes por situação em relação à data de hoje</div><div class="rows" id="status"></div></div>
+  <div class="card"><h2>Contas vencidas por faixa de atraso</h2><div class="note">Saldo vencido em R$ e número de clientes</div><div class="cols" id="faixa"></div><div class="cl" id="faixaL"></div></div>
+  <div class="card"><h2>Vencidas por perfil de pagamento</h2><div class="note">Comportamento entre outubro e novembro</div><div class="rows" id="perfil"></div></div>
+  <div class="card"><h2>Vencidas por zona</h2><div class="note">Clientes com fatura vencida em cada localidade</div><div class="rows" id="zona"></div></div>
+</section>
+
+<section class="card full" id="sdc" aria-labelledby="sdh">
+  <h2 id="sdh">Saldo total vencido de todas as contas (SDC)</h2>
+  <div class="note">Todas as contas vencidas dos clientes que pagaram em outubro, e não só a fatura 11/26. Posição do SDC em 01/12/2026.</div>
+  <div class="sdk" id="sdk"></div>
+  <div class="grid">
+    <div class="card"><h2>Clusters por saldo total vencido</h2><div class="note">Clientes em cada faixa de saldo vencido (SDC)</div><div id="fxbars"></div></div>
+    <div class="card"><h2>Saldo e fatura 11/26 por faixa</h2><div class="note">Saldo vencido em R$ e quantos desses clientes estão com a fatura 11/26 vencida</div>
+      <div class="tw"><table class="sit fxtb" style="min-width:0"><thead><tr><th>Faixa</th><th class="num">Saldo</th><th class="num">Contas</th><th class="num">11/26 venc.</th></tr></thead><tbody id="fxt"></tbody><tfoot id="fxf"></tfoot></table></div></div>
+  </div>
+  <details class="card accs" style="margin-top:16px"><summary><div class="sh"><h2>Conferência SDC × fatura 11/26</h2><div class="ss" id="ckbig"></div></div></summary><p style="color:var(--muted);margin:0 0 10px" id="cksub"></p><div class="tw"><table class="ckt" style="min-width:0"><thead><tr><th>Conferência SDC × fatura 11/26 (clientes com fatura 11/26 vencida)</th><th class="num">Clientes</th><th class="num">Saldo 11/26</th><th class="num">Saldo SDC</th></tr></thead><tbody id="ckb"></tbody></table></div></details>
+  <details class="card accs" style="margin-top:14px"><summary><div class="sh"><h2>Maiores saldos vencidos fora da lista de cobrança 11/26</h2><div class="ss" id="sdtopsub"></div></div></summary>
+  <div class="note" style="margin-top:0">Top 10 por saldo SDC entre clientes cuja fatura 11/26 não está vencida (dívida de contas anteriores). A lista completa está no Excel.</div>
+  <div class="tw"><table style="min-width:0"><thead><tr><th>#</th><th>Cliente</th><th>Categoria</th><th>Fatura 11/26</th><th class="num">Contas vencidas</th><th class="num">Saldo vencido SDC</th></tr></thead><tbody id="sdtop"></tbody></table></div></details>
+</section>
+
+<details class="card full accs" id="sdl">
+  <summary><div class="sh"><h2 id="sdlh">Clientes com saldo vencido (SDC) por situação da fatura 11/26</h2><div class="ss" id="sdlcount">Carregando clientes...</div></div></summary>
+  <div class="def"><p style="color:var(--muted);margin:0">Escolha a situação da fatura 11/26 (uma ou mais) e baixe a lista completa em Excel, do maior para o menor saldo vencido.</p></div>
+  <div class="tools"><span class="lab">Situação da fatura 11/26</span><div class="ms" data-k="st"></div><span class="lab" style="margin-left:10px">Faixa de saldo vencido</span><div class="ms" data-k="fx2"></div><span class="sp"></span><button class="xbtn" id="xSd" hidden>Exportar Excel</button></div>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Cliente</th><th>Zona</th><th>Situação 11/26</th><th class="num">Fatura 11/26</th><th class="num">Saldo 11/26</th><th class="num">Contas vencidas</th><th class="num">Saldo total vencido (SDC)</th></tr></thead>
+    <tbody id="sdlb"><tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">Carregando clientes...</td></tr></tbody>
+  </table></div>
+  <div class="msg" id="msgSd" role="status"></div>
+</details>
+
+<section class="card full" id="sit" aria-labelledby="sh">
+  <div class="tools" style="margin-top:0"><div><h2 id="sh" style="margin:0">Clientes vencidos por categoria</h2><div class="note" style="margin:2px 0 0">Quantos clientes há em cada prioridade, por categoria.</div></div></div>
+  <div class="tw"><table class="sit">
+    <thead><tr><th>Categoria</th><th class="num">Prioridade alta<br>clientes</th><th class="num">Prioridade alta<br>saldo vencido</th><th class="num">Prioridade média<br>clientes</th><th class="num">Prioridade média<br>saldo vencido</th><th class="num">Total<br>clientes</th><th class="num">Total<br>saldo vencido</th></tr></thead>
+    <tbody id="sitb"><tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">Carregando clientes...</td></tr></tbody>
+    <tfoot id="sitf"></tfoot>
+  </table></div>
+</section>
+
+<details class="card full accs" id="top10">
+  <summary><div class="sh"><h2 id="th">Clientes a cobrar · Top 10 por faturamento</h2><div class="ss" id="topnote">Ranking pelo valor faturado na fatura 11/26, entre os clientes com fatura vencida.</div></div></summary>
+  <div class="tools">
+    <button class="chip" data-f="all" aria-pressed="true">Todos</button>
+    <button class="chip" data-f="alta" aria-pressed="false">Prioridade alta</button>
+    <button class="chip" data-f="media" aria-pressed="false">Prioridade média</button>
+    <span class="sp"></span>
+    <button class="xbtn" id="xTop" hidden>Exportar Excel</button>
+  </div>
+  <div class="tools"><span class="lab">Categoria</span><div class="ms" data-k="cat"></div><span class="lab" style="margin-left:10px">Classificação</span><div class="ms" data-k="cla"></div><span class="lab" style="margin-left:10px">Faixa de saldo vencido</span><div class="ms" data-k="fx"></div></div>
+
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Prioridade</th><th>Cliente</th><th>Zona</th><th class="num">Atraso</th><th class="num">Fatura 11/26</th><th class="num">Saldo vencido 11/26</th><th class="num">Saldo total vencido (SDC)</th></tr></thead>
+    <tbody id="tb"><tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">Carregando clientes...</td></tr></tbody>
+  </table></div>
+  <div class="msg" id="msgTop" role="status"></div>
+</details>
+
+<details class="card full accs" id="lista">
+  <summary><div class="sh"><h2 id="lh">Pagaram em outubro, não pagaram em novembro e estão com a fatura 11/26 vencida</h2><div class="ss" id="lcount"></div></div></summary>
+  <div class="def"><p style="color:var(--muted);margin:0">Lista completa, do maior para o menor valor faturado. É a prioridade alta do painel.</p></div>
+  <div class="tools"><span class="lab">Categoria</span><div class="ms" data-k="cat"></div><span class="lab" style="margin-left:10px">Classificação</span><div class="ms" data-k="cla"></div><span class="lab" style="margin-left:10px">Faixa de saldo vencido</span><div class="ms" data-k="fx"></div></div>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação">
+    <span class="sp"></span>
+    <button class="xbtn" id="xLista" hidden>Exportar lista em Excel</button>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Cliente</th><th>Nº ligação</th><th>Zona</th><th class="num">Atraso</th><th class="num">Fatura 11/26</th><th class="num">Saldo vencido 11/26</th><th class="num">Saldo total vencido (SDC)</th></tr></thead>
+    <tbody id="lb"></tbody>
+  </table></div>
+  <div class="more"><span id="lcnt"></span><div class="pg"><button class="btn sec" id="prev">Anterior</button><button class="btn" id="next">Próxima</button></div></div>
+  <div class="msg" id="msgLista" role="status"></div>
+</details>
+
+<footer>
+  <p>Pagamentos considerados até 30/11/2026. Pagamentos de 01/12 em diante não estão na base. O saldo vencido de contas anteriores vem da planilha SDC de 01/12/2026; as faturas individuais só existem para o ciclo 11/26.</p>
+</footer>
+
+<section class="params" aria-labelledby="ph">
+  <h2 id="ph">Parâmetros de prioridade</h2>
+  <div class="note" style="color:var(--muted)">Regras usadas para classificar cada cliente. A posição é de 01/12/2026.</div>
+  <div class="pcards">
+    <div class="pc alta"><h3>Prioridade alta</h3><ol>
+      <li>Pagou em outubro (Data Crédito de 01/10 a 31/10/2026).</li>
+      <li>Não pagou nada em novembro (até 30/11) e não adiantou referência.</li>
+      <li>Fatura 11/26 com saldo acima de R$ 0,50 e vencimento anterior a 01/12/2026.</li></ol></div>
+    <div class="pc media"><h3>Prioridade média</h3><ol>
+      <li>Fatura 11/26 vencida, nos mesmos termos da prioridade alta.</li>
+      <li>Mas pagou alguma coisa em novembro, ou adiantou referência em outubro.</li></ol></div>
+  </div>
+  <table class="pt"><tbody>
+    <tr><th>Data de referência</th><td><span class="val">01/12/2026</span>Fatura vencida é a que tem vencimento anterior a essa data.</td></tr>
+    <tr><th>Pagamento válido</th><td>Situação Quitada, Quitada a maior ou Quitada a menor, com valor autenticado acima de zero. Duplicado, duplicidade, conta cancelada e estornado não contam.</td></tr>
+    <tr><th>Adiantou referência</th><td>Pagou em outubro nota fiscal mensal com vencimento a partir de <span class="val">01/11/2026</span>. Esse cliente está em dia e não é prioridade alta.</td></tr>
+    <tr><th>Saldo vencido</th><td>Valor da fatura 11/26 menos o pago da referência 11/26 até 30/11. Tolerância de <span class="val">R$ 0,50</span>: abaixo disso a fatura conta como quitada.</td></tr>
+    <tr><th>Ranking do Top 10</th><td>Maior valor faturado na fatura 11/26, dentro do filtro de prioridade escolhido.</td></tr>
+    <tr><th>Grande cliente</th><td>Saldo vencido a partir de <span class="val">R$ 5.000</span> (<b id="ngr"></b> clientes). Indicado na planilha Excel como contato direto.</td></tr>
+    <tr><th>Saldo total vencido (SDC)</th><td>Coluna <b>Saldo total</b> da planilha SDC de 01/12/2026, por ligação, com todas as contas vencidas. Usada como veio; multa e juros aparecem à parte no Excel. Ligação que não está no SDC conta como sem saldo.</td></tr>
+    <tr><th>Cluster de saldo vencido</th><td><span class="val">0</span>sem saldo <span class="val">até R$ 100</span><span class="val">R$ 100 a 500</span><span class="val">R$ 500 a 1.000</span><span class="val">R$ 1.000 a 5.000</span><span class="val">R$ 5.000 a 20.000</span><span class="val">acima de R$ 20.000</span> O limite superior fica na faixa.</td></tr>
+    <tr><th>Conferência SDC × 11/26</th><td>Para clientes com fatura 11/26 vencida: <b>sem saldo no SDC</b> ou <b>SDC menor que o saldo 11/26</b> indicam pagamento depois de 30/11. Conferir antes de cobrar. O SDC trata como vencidas as faturas com vencimento até 01/12.</td></tr>
+    <tr><th>Zonas</th><td>São Gonçalo, Maricá, Itaboraí, Tanguá e Saquarema.</td></tr>
+  </tbody></table>
+</section>
+</main>
+</div>
+
+<script src="assets/xlsx_mini.js"></script>
+<script src="assets/pasta-conectada.js"></script>
+<script>
+const nf=new Intl.NumberFormat('pt-BR');
+let D=null,SD=null,FXN=[];
+const CKN=['Compatível','SDC menor que o saldo 11/26 (conferir)','Sem saldo no SDC (conferir pagamento em 01/12)'];
+const brl0=v=>'R$ '+nf.format(Math.round(v));
+const brl=v=>'R$ '+new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
+const mi=v=>v>=1e6?'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':v>=1e3?'R$ '+Math.round(v/1e3).toLocaleString('pt-BR')+' mil':'R$ '+Math.round(v);
+const pct=(a,b)=>b?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'0%';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderResumo(){
+document.getElementById('stamp').textContent='Posição em '+D.hoje+' · pagamentos até 30/11';
+
+const kp=[
+ ['Clientes na base',nf.format(D.n),'Faturado 11/26: '+mi(D.fat),''],
+ ['Contas vencidas',nf.format(D.nV),'Saldo vencido: '+mi(D.sV)+' · '+pct(D.nV,D.n)+' da base','hot'],
+ ['Prioridade alta',nf.format(D.nA),'Pararam de pagar · '+mi(D.sA),''],
+ ['Vencem hoje',nf.format(D.nH),'Saldo: '+mi(D.sH),''],
+ ['Fatura quitada',nf.format(D.nQ),pct(D.nQ,D.n)+' da base','']
+];
+document.getElementById('kpis').innerHTML=kp.map(k=>`<div class="kpi ${k[3]}"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('');
+
+function bars(id,arr,opt){
+  const max=Math.max(...arr.map(a=>a.c),1);
+  document.getElementById(id).innerHTML=arr.map((a,i)=>`<div class="r ${i===0&&opt?'k0':''}" title="${esc(a.n)}: ${nf.format(a.c)} clientes · saldo ${brl(a.v)}"><div class="n">${esc(a.n)}</div><div class="bar"><div class="fill" style="width:${a.c/max*100}%"></div><div class="t" style="color:${a.c/max>.35?'#fff':'#1f2d3d'};${a.c/max>.35?'':'padding-left:calc('+(a.c/max*100)+'% + 8px)'}">${nf.format(a.c)}${a.v>=1000?' · '+mi(a.v):''}</div></div></div>`).join('');
+}
+bars('status',D.status,true); bars('perfil',D.perfil,false); bars('zona',D.zona,false);
+
+const mx=Math.max(...D.faixa.map(f=>f.v),1);
+document.getElementById('faixa').innerHTML=D.faixa.map(f=>`<div class="col" title="${f.n}: ${nf.format(f.c)} clientes · ${brl(f.v)}"><div class="top">${mi(f.v)}</div><div class="blk" style="height:${f.v/mx*165}px"></div></div>`).join('');
+document.getElementById('faixaL').innerHTML=D.faixa.map(f=>`<div><b>${f.n}</b>${nf.format(f.c)} clientes</div>`).join('');
+
+
+document.getElementById('ngr').textContent=nf.format(D.grande);
+document.getElementById('sdk').innerHTML=[['Clientes com saldo vencido',nf.format(SD.n),pct(SD.n,D.n)+' da base','hot'],['Saldo total vencido',mi(SD.v),nf.format(SD.k)+' contas vencidas','hot'],['Com fatura 11/26 vencida',nf.format(D.nV),'Lista de cobrança do painel',''],['Dívida de contas anteriores',nf.format(SD.prev),'Fatura 11/26 não vencida · '+mi(SD.prevV),'']].map(k=>`<div class="kpi ${k[3]}"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('');
+(function(){const mxc=Math.max(...SD.fx.map(f=>f.c),1);
+document.getElementById('fxbars').innerHTML=SD.fx.map((f,i)=>`<div class="rw" title="${esc(f.n)}: ${nf.format(f.c)} clientes · saldo ${brl(f.v)}"><div class="n">${esc(f.n)}</div><div class="r" style="display:block"><div class="bar"><div class="fill" style="width:${f.c/mxc*100}%${i===0?';background:#A7B5CB':''}"></div><div class="t" style="color:${f.c/mxc>.7?'#fff':'#1f2d3d'};${f.c/mxc>.7?'':'padding-left:calc('+(f.c/mxc*100)+'% + 8px)'}">${nf.format(f.c)}${f.v>=1000?' · '+mi(f.v):''}</div></div></div></div>`).join('');
+document.getElementById('fxt').innerHTML=SD.fx.map(f=>`<tr><td><b>${esc(f.n)}</b></td><td class="num">${brl0(f.v)}</td><td class="num">${nf.format(f.k)}</td><td class="num">${nf.format(f.V)}</td></tr>`).join('');
+document.getElementById('fxf').innerHTML=`<tr><td>Total</td><td class="num">${brl0(SD.v)}</td><td class="num">${nf.format(SD.k)}</td><td class="num">${nf.format(D.nV)}</td></tr>`;
+const c=SD.ck;document.getElementById('ckb').innerHTML=CKN.map((n,i)=>`<tr${i===2?' class="warn"':''}><td>${esc(n)}</td><td class="num">${nf.format(c[i].c)}</td><td class="num">${brl0(c[i].s)}</td><td class="num">${brl0(c[i].d)}</td></tr>`).join('');
+document.getElementById('sdtopsub').textContent='Top 10 por saldo SDC · '+nf.format(SD.prev)+' clientes com fatura 11/26 não vencida · '+mi(SD.prevV);
+document.getElementById('ckbig').textContent=nf.format(c[1].c+c[2].c)+' clientes da lista de cobrança podem ter pago depois do corte (30/11)';
+document.getElementById('cksub').textContent=nf.format(c[2].c)+' estão sem saldo no SDC e '+nf.format(c[1].c)+' com saldo menor que o da fatura 11/26. Confira o pagamento de 01/12 antes de cobrar.';
+const stn={'QUITADA':'Quitada','A VENCER':'A vencer','VENCE HOJE':'Vence hoje'};
+document.getElementById('sdtop').innerHTML=SD.top.map((r,i)=>`<tr><td><span class="rk">${i+1}</span></td><td class="cli"><b>${esc(r.c)}</b><small>Ligação ${esc(r.l)}</small></td><td>${esc(r.k)}</td><td>${esc(stn[r.st]||r.st)}</td><td class="num">${nf.format(r.q)}</td><td class="num"><b>${brl(r.v)}</b></td></tr>`).join('');})();
+document.getElementById('lcount').textContent=nf.format(D.nA)+' clientes · saldo vencido de '+brl(D.sA);
+}
+let ALL=[],ALTA=[],flt='all',selCat=new Set(),selCla=new Set(),selFx=new Set(),selSt=new Set(),selFx2=new Set(),SDL=[],txt='',page=0,PS=25;
+const PRI={all:'Todos',alta:'Prioridade alta',media:'Prioridade média'};
+const fd=iso=>iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4);
+const LBL=['Pagou em out e não pagou em nov','Pagou em out e nov','Adiantou referência (em dia)'];
+const SELT=(S,n)=>S.size?(n+' '+[...S].join(', ')):'';
+const slugSel=S=>S.size?'_'+slug([...S].join('_')).slice(0,60):'';
+const passF=r=>(!selCat.size||selCat.has(r.k))&&(!selCla.size||selCla.has(r.cl))&&(!selFx.size||selFx.has(FXN[r.x]));
+const STN=['Vencida','Vence hoje','A vencer','Quitada','Fatura zerada','Sem fatura 11/26'];
+const OPTS={cat:[],cla:[],fx:[],st:[],fx2:[]},SELS={cat:selCat,cla:selCla,fx:selFx,st:selSt,fx2:selFx2},NM={cat:'Categoria',cla:'Classificação',fx:'Faixa de saldo vencido',st:'Situação da fatura 11/26',fx2:'Faixa de saldo vencido'};
+function msSum(k){const S=SELS[k],a=[...S];return !a.length?'Todas':a.length<=2?a.join(', '):a.length+' selecionadas';}
+function msOpts(el){
+  const k=el.dataset.k,S=SELS[k],f=el.querySelector('.mss').value.trim().toLowerCase();
+  const o=OPTS[k].filter(x=>!f||x.v.toLowerCase().includes(f));
+  el.querySelector('.mso').innerHTML=o.length?o.map(x=>`<label class="opt"><input type="checkbox" value="${esc(x.v)}"${S.has(x.v)?' checked':''}><span>${esc(x.v)}</span><em>${nf.format(x.c)}</em></label>`).join(''):'<div class="none">Nada encontrado.</div>';
+}
+function msRefresh(){document.querySelectorAll('.ms').forEach(el=>{const k=el.dataset.k;el.querySelector('.mst').textContent=msSum(k);el.querySelector('.msb').classList.toggle('on',SELS[k].size>0);msOpts(el);});}
+function msChange(){page=0;msRefresh();drawTop();drawLista();drawSd();}
+function msClose(){document.querySelectorAll('.ms').forEach(el=>{el.querySelector('.msp').hidden=true;el.querySelector('.msb').setAttribute('aria-expanded','false');});}
+function msBuild(el){
+  const k=el.dataset.k,nm=NM[k].toLowerCase();
+  el.innerHTML=`<button type="button" class="msb" aria-haspopup="listbox" aria-expanded="false" aria-label="Filtrar por ${nm}"><span class="mst">Todas</span><span aria-hidden="true">▾</span></button><div class="msp" hidden><input type="search" class="mss" placeholder="Pesquisar ${nm}" aria-label="Pesquisar ${nm}"><div class="msa"><button type="button" class="lnk" data-a="vis">Marcar os listados</button><button type="button" class="lnk" data-a="clr">Limpar seleção</button></div><div class="mso" role="group" aria-label="${NM[k]}"></div></div>`;
+  const btn=el.querySelector('.msb'),pn=el.querySelector('.msp'),inp=el.querySelector('.mss');
+  btn.addEventListener('click',()=>{const open=pn.hidden;msClose();if(open){pn.hidden=false;btn.setAttribute('aria-expanded','true');inp.focus();}});
+  inp.addEventListener('input',()=>msOpts(el));
+  el.querySelector('.mso').addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox')return;c.checked?SELS[k].add(c.value):SELS[k].delete(c.value);msChange();});
+  el.querySelector('.msa').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;if(a==='clr'){SELS[k].clear();}else{const f=inp.value.trim().toLowerCase();OPTS[k].filter(x=>!f||x.v.toLowerCase().includes(f)).forEach(x=>SELS[k].add(x.v));}msChange();});
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.ms'))msClose();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')msClose();});
+document.querySelectorAll('.ms').forEach(msBuild);
+const slug=k=>k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+let CATS=[];
+function listFor(f){const L=f==='alta'?ALL.filter(r=>r.q===0):f==='media'?ALL.filter(r=>r.q!==0):ALL;return L.filter(passF);}
+function baseLista(){return ALTA.filter(passF);}
+function cliCell(r){return `<b>${esc(r.c)}</b>${r.y>=5000?'<span class="tag">GRANDE</span>':''}${r.ck===2?'<span class="tag w">SEM SALDO NO SDC</span>':''}<small>Ligação ${esc(r.l)} · ${esc(r.k)}${r.s!=='A'&&r.s?' · ligação cortada':''}</small>`;}
+function drawTop(){
+  const L=listFor(flt),t=L.slice(0,10);
+  document.getElementById('tb').innerHTML=t.map((r,i)=>`<tr><td><span class="rk">${i+1}</span></td><td><span class="pill ${r.q===0?'a':'m'}">${r.q===0?'Alta':'Média'}</span></td><td class="cli">${cliCell(r)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td class="num">${r.d} d</td><td class="num">${brl(r.f)}</td><td class="num">${brl(r.y)}</td><td class="num"><b>${brl(r.sd)}</b>${r.nc?`<small style="display:block;color:var(--muted);font-size:11px">${r.nc} conta${r.nc>1?'s':''}</small>`:''}</td></tr>`).join('');
+  const tot=L.reduce((a,r)=>a+r.y,0);
+  document.getElementById('topnote').textContent='Top 10 de '+nf.format(L.length)+' clientes ('+[PRI[flt].toLowerCase(),selCat.size?SELT(selCat,'categoria'):'todas as categorias',SELT(selCla,'classificação'),SELT(selFx,'faixa'),'saldo vencido total '+mi(tot)].filter(Boolean).join(', ')+'). Ranking pelo valor faturado na fatura 11/26.';
+  document.getElementById('xTop').textContent='Exportar Excel · todos os '+nf.format(L.length)+' clientes ('+[PRI[flt].toLowerCase(),SELT(selCat,'categoria'),SELT(selCla,'classificação'),SELT(selFx,'faixa')].filter(Boolean).join(' · ')+')';
+}
+function drawLista(){
+  const base=baseLista(); const rs=txt?base.filter(r=>(r.c+' '+r.l).toLowerCase().includes(txt)):base;
+  const pages=Math.max(1,Math.ceil(rs.length/PS)); if(page>=pages)page=pages-1;
+  const st=page*PS;
+  document.getElementById('lb').innerHTML=rs.slice(st,st+PS).map(r=>`<tr><td class="num" style="color:var(--muted)">${base.indexOf(r)+1}</td><td class="cli">${cliCell(r)}</td><td>${esc(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td class="num">${r.d} d</td><td class="num">${brl(r.f)}</td><td class="num">${brl(r.y)}</td><td class="num"><b>${brl(r.sd)}</b>${r.nc?`<small style="display:block;color:var(--muted);font-size:11px">${r.nc} conta${r.nc>1?'s':''}</small>`:''}</td></tr>`).join('')||'<tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente encontrado.</td></tr>';
+  document.getElementById('lcnt').textContent=rs.length?('Clientes '+nf.format(st+1)+' a '+nf.format(Math.min(st+PS,rs.length))+' de '+nf.format(rs.length)):'0 clientes';
+  document.getElementById('prev').disabled=page===0; document.getElementById('next').disabled=page>=pages-1;
+}
+function updK(){
+  if(!SDL.length||!ALTA.length)return;
+  const k=document.getElementById('kpis').children,sm=L=>L.reduce((a,r)=>a+r.sd,0);
+  [[2,ALTA],[3,SDL.filter(r=>r.t===1)]].forEach(([i,L])=>{const el=k[i];if(!el||el.querySelector('.sdn'))return;el.insertAdjacentHTML('beforeend',`<div class="s sdn" style="margin-top:4px;font-size:11px" title="Saldo total vencido de todas as contas (SDC) desses clientes">SDC: <b>${mi(sm(L))}</b> · ${nf.format(L.filter(r=>r.sd>0).length)} clientes</div>`);});
+}
+const passSd=r=>(!selSt.size||selSt.has(STN[r.t]))&&(!selFx2.size||selFx2.has(FXN[r.x]));
+function sdData(L){
+  const sl={A:'A-Ativa',C:'C-Cortada',K:'K-Corte Pedido'};
+  const header=['Ranking (saldo vencido SDC)','Nº Ligação','Cliente','Zona','Categoria','Situação da ligação','Situação da fatura 11/26','Fatura 11/26 (R$)','Vencimento 11/26','Saldo 11/26 em aberto (R$)','Saldo total vencido SDC (R$)','Contas vencidas SDC (qtd)','Multa SDC (R$)','Juros SDC (R$)','Faixa de saldo vencido','Conferência SDC × fatura 11/26'];
+  const rows=L.map((r,i)=>[i+1,Number(r.l),r.c,r.z,r.k,sl[r.s]||r.s,STN[r.t],r.f,r.v?new Date(r.v+'T12:00:00'):'',r.y,r.sd,r.nc,r.mu,r.ju,FXN[r.x],r.ck>=0?CKN[r.ck]:'']);
+  return {header,rows,widths:[12,12,40,18,18,16,18,14,13,14,16,13,13,13,27,42],money:[7,9,10,12,13],dateCol:8};
+}
+function drawSd(){
+  if(!SDL.length)return;
+  const L=SDL.filter(passSd),tot=L.reduce((a,r)=>a+r.sd,0);
+  document.getElementById('sdlcount').textContent=nf.format(L.length)+' clientes · saldo total vencido de '+brl(tot);
+  document.getElementById('sdlb').innerHTML=L.slice(0,15).map((r,i)=>`<tr><td><span class="rk">${i+1}</span></td><td class="cli">${cliCell({c:r.c,y:0,l:r.l,k:r.k,s:r.s})}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${STN[r.t]}</td><td class="num">${r.f?brl(r.f):'-'}</td><td class="num">${brl(r.y)}</td><td class="num">${nf.format(r.nc)}</td><td class="num"><b>${brl(r.sd)}</b></td></tr>`).join('')||'<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente nessa seleção.</td></tr>';
+  document.getElementById('xSd').textContent='Exportar Excel · todos os '+nf.format(L.length)+' clientes'+(selSt.size||selFx2.size?' ('+[SELT(selSt,'situação'),SELT(selFx2,'faixa')].filter(Boolean).join(' · ')+')':'');
+}
+function toData(L){
+  const header=['Ranking (faturamento)','Prioridade','Nº Ligação','Cliente','Zona','Categoria','Classificação','Bairro','Endereço','Situação da ligação','Situação da entrega','Perfil Out → Nov','Fatura 11/26 (R$)','Pago ref. 11/26 (R$)','Saldo em aberto (R$)','Vencimento','Dias de atraso (em 01/12/2026)','Saldo total vencido SDC (R$)','Contas vencidas SDC (qtd)','Multa SDC (R$)','Juros SDC (R$)','Faixa de saldo vencido','Conferência SDC × fatura 11/26'];
+  const sl={A:'A-Ativa',C:'C-Cortada',K:'K-Corte Pedido'};
+  const rows=L.map((r,i)=>[i+1,r.q===0?'Alta':'Média',Number(r.l),r.c,r.z,r.k,r.cl,r.b,r.a,sl[r.s]||r.s,r.e,LBL[r.q],r.f,r.p,r.y,new Date(r.v+'T12:00:00'),r.d,r.sd,r.nc,r.mu,r.ju,FXN[r.x],r.ck>=0?CKN[r.ck]:'']);
+  return {header,rows,widths:[10,11,12,40,18,18,18,22,50,16,22,30,14,14,14,12,14,16,14,13,13,27,42],money:[12,13,14,17,19,20]};
+}
+/* O arquivo é gerado no navegador e baixado direto: nada sai do computador. */
+function baixar(blob,filename){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);}
+async function exportX(sheets,filename,msgId){
+  const m=document.getElementById(msgId);
+  try{
+    const blob=makeXlsx(sheets.map(s=>Object.assign({name:s.name},s.sd?sdData(s.list):toData(s.list))));
+    baixar(blob,filename);
+    m.textContent='Arquivo gerado: '+filename;
+  }catch(e){m.textContent='Não foi possível exportar agora. Tente novamente.';}
+}
+document.getElementById('xTop').addEventListener('click',()=>{
+  exportX([{name:PRI[flt],list:listFor(flt)}],'clientes_a_cobrar_'+(flt==='all'?'todas_prioridades':flt)+slugSel(selCat)+slugSel(selCla)+slugSel(selFx)+'_fatura_11-26.xlsx','msgTop');
+});
+document.getElementById('xSd').addEventListener('click',()=>exportX([{name:'Saldo vencido SDC',sd:1,list:SDL.filter(passSd)}],'clientes_saldo_vencido_sdc'+slugSel(selSt)+slugSel(selFx2)+'.xlsx','msgSd'));
+document.getElementById('xLista').addEventListener('click',()=>exportX([{name:'Pagaram out, nao pagaram nov',list:baseLista()}],'pagaram_out_nao_pagaram_nov_vencidos'+slugSel(selCat)+slugSel(selCla)+slugSel(selFx)+'_fatura_11-26.xlsx','msgLista'));
+document.querySelectorAll('.chip[data-f]').forEach(b=>b.addEventListener('click',()=>{flt=b.dataset.f;document.querySelectorAll('.chip[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawTop();}));
+function sitStats(){return CATS.map(k=>{const a=ALL.filter(r=>r.k===k&&r.q===0),m=ALL.filter(r=>r.k===k&&r.q!==0),sum=L=>L.reduce((t,r)=>t+r.y,0);return {k,a:a.length,as:sum(a),m:m.length,ms:sum(m)};});}
+function drawSit(){
+  const st=sitStats(),z=n=>n?'':' n0';
+  document.getElementById('sitb').innerHTML=st.map((x,i)=>`<tr><td><b>${esc(x.k)}</b></td><td class="num${z(x.a)}">${nf.format(x.a)}</td><td class="num${z(x.a)}">${brl0(x.as)}</td><td class="num${z(x.m)}">${nf.format(x.m)}</td><td class="num${z(x.m)}">${brl0(x.ms)}</td><td class="num"><b>${nf.format(x.a+x.m)}</b></td><td class="num"><b>${brl0(x.as+x.ms)}</b></td></tr>`).join('');
+  const t=st.reduce((o,x)=>({a:o.a+x.a,as:o.as+x.as,m:o.m+x.m,ms:o.ms+x.ms}),{a:0,as:0,m:0,ms:0});
+  document.getElementById('sitf').innerHTML=`<tr><td>Total</td><td class="num">${nf.format(t.a)}</td><td class="num">${brl0(t.as)}</td><td class="num">${nf.format(t.m)}</td><td class="num">${brl0(t.ms)}</td><td class="num">${nf.format(t.a+t.m)}</td><td class="num">${brl0(t.as+t.ms)}</td></tr>`;
+}
+document.getElementById('q').addEventListener('input',e=>{txt=e.target.value.trim().toLowerCase();page=0;drawLista();});
+document.getElementById('prev').addEventListener('click',()=>{page--;drawLista();});
+document.getElementById('next').addEventListener('click',()=>{page++;drawLista();});
+function usarSdc(a){SDL=a;OPTS.st=STN.map((n,i)=>({v:n,c:a.filter(r=>r.t===i).length})).filter(o=>o.c);OPTS.fx2=FXN.map((n,i)=>({v:n,c:a.filter(r=>r.x===i).length})).filter(o=>o.c);msRefresh();drawSd();updK();}
+function usarData(arr){
+  ALL=arr.sort((a,b)=>b.f-a.f||b.y-a.y); ALTA=ALL.filter(r=>r.q===0);
+  document.getElementById('lcount').textContent=nf.format(ALTA.length)+' clientes · saldo vencido de '+brl(ALTA.reduce((a,r)=>a+r.y,0));
+  const cnt={};ALL.forEach(r=>{cnt[r.k]=(cnt[r.k]||0)+1;});CATS=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  const cc={};ALL.forEach(r=>{cc[r.cl]=(cc[r.cl]||0)+1;});const CLAS=Object.keys(cc).sort((a,b)=>cc[b]-cc[a]);
+  OPTS.cat=CATS.map(c=>({v:c,c:cnt[c]}));OPTS.cla=CLAS.map(c=>({v:c,c:cc[c]}));OPTS.fx=FXN.map((n,i)=>({v:n,c:ALL.filter(r=>r.x===i).length})).filter(o=>o.c);msRefresh();
+  drawTop(); drawLista(); drawSit(); updK();
+}
+const ERRO=(id,cols,t)=>{document.getElementById(id).innerHTML=`<tr><td colspan="${cols}" style="padding:24px;text-align:center">${t}</td></tr>`;};
+document.getElementById('xTop').hidden=false;document.getElementById('xLista').hidden=false;document.getElementById('xSd').hidden=false;
+
+/* ---------- Dados vindos da pasta conectada (nada de cliente fica no site) ---------- */
+function aplicar(resumo,data,sdc){
+  D=resumo.D; SD=resumo.SD; FXN=SD.fx.map(f=>f.n);
+  ALL=[];ALTA=[];SDL=[];CATS=[];flt='all';txt='';page=0;
+  [selCat,selCla,selFx,selSt,selFx2].forEach(S=>S.clear()); Object.keys(OPTS).forEach(k=>OPTS[k]=[]);
+  document.getElementById('q').value='';
+  document.querySelectorAll('.chip[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));
+  ['msgTop','msgSd','msgLista'].forEach(id=>document.getElementById(id).textContent='');
+  renderResumo();
+  document.getElementById('vazio').hidden=true; document.getElementById('painel').hidden=false;
+  if(Array.isArray(sdc))usarSdc(sdc); else {ERRO('sdlb',8,'Não encontrei o sdc.json na pasta.');document.getElementById('sdlcount').textContent='Sem o arquivo sdc.json';}
+  if(Array.isArray(data))usarData(data); else {ERRO('tb',9,'Não encontrei o data.json na pasta.');ERRO('sitb',9,'Não encontrei o data.json na pasta.');document.getElementById('lb').innerHTML='';}
+}
+/* HTML independente antigo: tira D, SD, DATA e DATA2 de dentro dele */
+function extrairDoHtml(t){
+  const corta=(ini,fim)=>{const i=t.indexOf(ini);if(i<0)return null;const j=t.indexOf(fim,i+ini.length);return j<0?null:t.slice(i+ini.length,j);};
+  const d=corta('const D=',';\n'),sd=corta('const SD=',';\n');
+  if(!d||!sd)return null;
+  const out={D:JSON.parse(d),SD:JSON.parse(sd)};
+  const a=corta('const DATA=[','\n];\n'); if(a!==null)out.DATA=JSON.parse('['+a+']');
+  const b=corta('const DATA2=',';\nPromise.resolve(DATA2)'); if(b!==null)out.DATA2=JSON.parse(b);
+  return out;
+}
+const pasta=criaPastaConectada({escopo:'anl_pagantes_cobranca',extensoes:['.json','.html','.htm']});
+const $=id=>document.getElementById(id);
+function aviso(t,erro){const el=$('paviso');el.textContent=t||'';el.classList.toggle('erro',!!erro);if(erro)$('btnClassico').hidden=false;}
+pasta.aoAvisar=aviso;
+if(!pasta.suportado)$('btnClassico').hidden=false;
+const dec=new TextDecoder('utf-8');
+async function lerTexto(item){return dec.decode(await pasta.lerConteudo(item));}
+async function lerJson(item){return JSON.parse(await lerTexto(item));}
+async function processa(r){
+  const base=a=>a.nome.split('/').pop().toLowerCase();
+  const pega=n=>r.arquivos.filter(a=>base(a)===n).sort((a,b)=>(b.modificado||0)-(a.modificado||0))[0];
+  const iR=pega('resumo.json'),iD=pega('data.json'),iS=pega('sdc.json');
+  aviso('Lendo os arquivos da pasta "'+r.pasta+'"...');
+  try{
+    let resumo=null,data=null,sdc=null,usados=[];
+    if(iR){resumo=await lerJson(iR);usados.push(iR.nome);}
+    if(iD){data=await lerJson(iD);usados.push(iD.nome);}
+    if(iS){sdc=await lerJson(iS);usados.push(iS.nome);}
+    if(!resumo||!data||!sdc){
+      const hs=r.arquivos.filter(a=>/\.html?$/i.test(a.nome)).sort((a,b)=>(b.tamanho||0)-(a.tamanho||0));
+      for(const h of hs){
+        let x=null;try{x=extrairDoHtml(await lerTexto(h));}catch(e){x=null;}
+        if(!x)continue;
+        if(!resumo)resumo={D:x.D,SD:x.SD}; if(!data&&x.DATA)data=x.DATA; if(!sdc&&x.DATA2)sdc=x.DATA2;
+        usados.push(h.nome); break;
+      }
+    }
+    if(!resumo||!resumo.D||!resumo.SD){
+      aviso('Não encontrei o resumo.json (nem o HTML independente) na pasta "'+r.pasta+'". Confira se escolheu a pasta certa.',true);
+      return;
+    }
+    aplicar(resumo,data,sdc);
+    $('pstat').classList.add('on');
+    $('ptxt').textContent='Pasta "'+r.pasta+'"'+(r.gravavel===false&&!pasta.suportado?' (modo alternativo)':'')+' · '+usados.join(', ');
+    aviso('');
+  }catch(e){
+    aviso('Não foi possível ler os dados da pasta "'+r.pasta+'": '+(e&&e.message||e),true);
+  }
+}
+async function conectar(){const r=await pasta.escolher();if(r)processa(r);}
+$('btnPasta').addEventListener('click',conectar);
+$('btnPasta2').addEventListener('click',conectar);
+$('btnClassico').addEventListener('click',async()=>{const r=await pasta.escolherClassico();if(r)processa(r);});
+pasta.reconectarAoAbrir(processa,'#btnPasta, #btnPasta2');
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Contexto para o Claude Code
+
+Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Idioma: português do Brasil.
+
+## Painel (index.html, publicado no GitHub Pages)
+- Repositório PÚBLICO: o HTML não pode ter nenhum dado (nem agregados, nem nomes do Top 10).
+  Tudo vem da pasta conectada: `resumo.json` (D, SD), `data.json`, `sdc.json`, ou o HTML independente antigo.
+- Pasta: `assets/pasta-conectada.js` (skill `conectar-pasta`), escopo `anl_pagantes_cobranca`.
+- Cores e fontes: skill `cores-aguas` (marinho = principal, laranja = alerta, ciano = ativo; IBM Plex Sans / Condensed).
+  Os tokens antigos (--b900, --b700...) são apelidos da paleta no `:root`.
+- Seções em acordeão (`details.accs`) fechadas por padrão, com título + resumo de uma linha.
+- Excel do painel: `assets/xlsx_mini.js` + download direto (sem CDN).
+
+## Excel (src/excel)
+- xlsxwriter com `constant_memory=True` → escrever linhas SEMPRE em ordem crescente por aba.
+- Fórmulas com valor em cache; validar com a versão LIGHT + recalc + comparação.
+
+## Regras
+- Nunca commitar dados de clientes.
+
+## Pendências
+- `prepara_dados.py`: gerar pickles, `data.json`, `sdc.json` e `resumo.json` a partir dos originais (docs/DADOS.md).

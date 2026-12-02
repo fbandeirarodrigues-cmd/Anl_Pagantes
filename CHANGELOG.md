@@ -1,0 +1,13 @@
+# Versões
+- v1 – Comparativo Out × Nov (Excel com 2 abas originais + análise com coluna conclusiva e motivos).
+- v2 – Fatura 11/26 (valor e vencimento), status vs hoje, Dashboard e Lista de Cobrança (Excel) + painel HTML azul/branco.
+- v3 – Painel: Top 10 por faturamento com filtro de prioridade e exportação; lista dos que pagaram em out, não em nov, vencidos;
+  parâmetros ao final.
+- v4 – Categoria (col. AD) em vez de situação da ligação; barras lado a lado; filtro de classificação; filtros multi-seleção com busca;
+  HTML independente.
+- v5 – SDC: saldo total vencido de todas as contas, cluster por faixa, conferência SDC × 11/26, filtro de faixa, lista por situação da fatura
+  com exportação, Excel com novas colunas/aba Base SDC e correção dos indicadores do Dashboard.
+- v6 – Layout: grade 2×2, KPIs em 5 cards (contas+saldo unificados, nota SDC), acordeões.
+- v7 – Migração para GitHub (repositório público): painel sem dados embutidos, botão "📁 Conectar pasta" que lê
+  `resumo.json`/`data.json`/`sdc.json` (ou o HTML independente) da pasta local/OneDrive e lembra a pasta;
+  paleta Águas do Rio (skill cores-aguas) e IBM Plex Sans; exportação Excel local (xlsx_mini) sem depender do claude.ai.

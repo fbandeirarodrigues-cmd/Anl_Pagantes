@@ -1,0 +1,23 @@
+# Dados de entrada (NÃO versionados)
+
+Arquivos originais enviados:
+- Acomp. de Arrecadação R1 - Fechado outubro.csv
+- Acomp. de Arrecadação R1_30.11.csv
+- Fatura de ciclo 11-2026.csv
+- Comparativo_Arrecadacao_Out_x_Nov_2026.xlsx (planilha ajustada pelo usuário, aba Acompanhamento)
+- SDC_26.12.01_vencido.xlsx (695.131 linhas; colunas NUM_LIGACAO, Contas_por_cliente, SumVALOR_MULTA, SumVALOR_JUROS, Saldo_total)
+
+`build_excel.py` lê pickles intermediários criados em sessões anteriores, ainda SEM script no repositório:
+- `u3.pkl`: base (140.647 linhas, mesma ordem do Acompanhamento) + colunas do SDC (sd, nc, mu, ju)
+- `user_acomp.pkl`: linhas originais da aba Acompanhamento do usuário (23 colunas)
+- `sdc_base.pkl`: SDC filtrado nas ligações da base (aba "Base SDC (vencido)")
+- Também `data.json` (15.063 vencidas) e `sdc.json` (66.150 com saldo) do painel.
+TAREFA PENDENTE: escrever `prepara_dados.py` que gere esses arquivos a partir dos originais.
+
+## Arquivos que o painel lê da pasta conectada
+- `resumo.json`: `{"D": {...}, "SD": {...}}` — os mesmos objetos que ficavam embutidos no HTML antigo
+  (`const D=` com hoje, n, fat, nV, sV, nA, sA, nH, sH, nQ, grande, status[], faixa[], perfil[], zona[];
+  `const SD=` com n, v, k, prev, prevV, fx[], ck[], top[]).
+- `data.json`: lista de vencidas (campos l, c, z, k, cl, b, a, s, e, q, f, p, y, v, d, sd, nc, mu, ju, x, ck).
+- `sdc.json`: lista com saldo SDC (campos l, c, z, k, s, t, f, v, y, sd, nc, mu, ju, x, ck), ordenada do maior saldo.
+- Alternativa: o HTML independente gerado pelo antigo `montar_standalone.py` (contém D, SD, DATA e DATA2).

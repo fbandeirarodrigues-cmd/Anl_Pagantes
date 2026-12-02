@@ -1,0 +1,14 @@
+# Repositório PÚBLICO: dados de clientes (nomes, endereços, saldos) NUNCA entram aqui.
+# O painel lê esses arquivos da pasta local que o usuário conecta no navegador.
+data/
+dados/
+*.csv
+*.xlsx
+*.xls
+*.pkl
+*.json
+!package.json
+Painel_Cobranca_Fatura_11-26.html
+_teste_tmp/
+__pycache__/
+*.log
