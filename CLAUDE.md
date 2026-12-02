@@ -4,7 +4,11 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
 
 ## Painel (index.html, publicado no GitHub Pages)
 - Repositório PÚBLICO: o HTML não pode ter nenhum dado (nem agregados, nem nomes do Top 10).
-  Tudo vem da pasta conectada: `resumo.json` (D, SD), `data.json`, `sdc.json`, ou o HTML independente antigo.
+  Tudo vem da pasta conectada. Fonte principal: o Excel do acompanhamento, lido por `assets/bases-excel.js`
+  (colunas da aba Acompanhamento pela posição gravada em build_excel.py: B lig, C cliente, D zona, S VL_FAT,
+  T venc, U conclusão, W situação, X pago, Y saldo, Z dias, AC sit. lig., AD categoria, AE..AJ SDC; o cabeçalho
+  dessa aba está deslocado a partir de X, não usar o cabeçalho). Se mudar o layout do Excel, ajustar aqui.
+  Alternativas: `resumo.json` (D, SD) + `data.json` + `sdc.json`, ou o HTML independente antigo.
 - Pasta: `assets/pasta-conectada.js` (skill `conectar-pasta`), escopo `anl_pagantes_cobranca`.
 - Cores e fontes: skill `cores-aguas` (marinho = principal, laranja = alerta, ciano = ativo; IBM Plex Sans / Condensed).
   Os tokens antigos (--b900, --b700...) são apelidos da paleta no `:root`.

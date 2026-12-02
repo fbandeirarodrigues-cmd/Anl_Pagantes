@@ -44,6 +44,9 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .paviso{flex-basis:100%;font-size:12px;color:#bfe0eb}
 .paviso.erro{color:#fff;background:#9a3412;border-radius:8px;padding:8px 12px}
 .paviso:empty{display:none}
+.pbar{flex-basis:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+.pbar[hidden]{display:none}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a5b8,#7ee0bc);border-radius:999px;transition:width .2s}
 /* estado vazio: antes de conectar a pasta */
 .vazio{max-width:760px;margin:12px auto 36px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--marinho);border-radius:12px;padding:24px 26px}
 .vazio h2{font-family:var(--display);color:var(--marinho);margin:0 0 8px;font-size:19px}
@@ -205,6 +208,7 @@ td.num,.kpi .s,.col .top,.cl b,.r .t{font-family:var(--cond)}
   <button type="button" class="hbtn" id="btnPasta">📁 Conectar pasta</button>
   <button type="button" class="hbtn" id="btnClassico" hidden>Modo alternativo</button>
   <div class="pstat" id="pstat" role="status"><span class="dot" aria-hidden="true"></span><span id="ptxt">Nenhuma pasta conectada. Os dados ficam no seu computador e não vão para a internet.</span></div>
+  <div class="pbar" id="pbar" hidden><i></i></div>
   <div class="paviso" id="paviso" role="alert"></div>
 </div>
 </div></div>
@@ -212,13 +216,11 @@ td.num,.kpi .s,.col .top,.cl b,.r .t{font-family:var(--cond)}
 <section class="vazio" id="vazio" aria-labelledby="vh">
   <h2 id="vh">Conecte a pasta com os dados da cobrança</h2>
   <p>Este painel não guarda dados de clientes. Ele lê os arquivos direto da pasta que você escolher, no seu PC ou no OneDrive/SharePoint, e não envia nada para servidor.</p>
-  <p>A pasta (ou uma subpasta dela) precisa ter:</p>
+  <p>A pasta (ou uma subpasta dela) precisa ter o Excel do acompanhamento:</p>
   <ul>
-    <li><code>resumo.json</code>: indicadores e totais (objetos <code>D</code> e <code>SD</code>);</li>
-    <li><code>data.json</code>: clientes com fatura 11/26 vencida;</li>
-    <li><code>sdc.json</code>: clientes com saldo vencido no SDC.</li>
+    <li><code>Acompanhamento_Cobranca_Out_x_Nov_2026_com_SDC.xlsx</code>, com as abas <i>Acompanhamento</i>, <i>Lista de Cobrança</i> e <i>Base Out (Fechado)</i>.</li>
   </ul>
-  <p>Também serve o <b>HTML independente</b> antigo (<code>Painel_Cobranca_Fatura_11-26.html</code>): se ele estiver na pasta, o painel tira os dados de dentro dele.</p>
+  <p>O painel calcula tudo a partir dele (leva alguns segundos na primeira vez; depois fica guardado neste navegador até o arquivo mudar). Também servem os arquivos <code>resumo.json</code> + <code>data.json</code> + <code>sdc.json</code> ou o HTML independente antigo.</p>
   <button type="button" class="btn" id="btnPasta2">📁 Conectar pasta</button>
   <p class="obs">Use o Chrome ou o Edge no computador. Na primeira vez, marque "Permitir em todas as visitas" para a pasta abrir sozinha nas próximas. No Firefox ou no celular, use o modo alternativo.</p>
 </section>
@@ -337,6 +339,7 @@ td.num,.kpi .s,.col .top,.cl b,.r .t{font-family:var(--cond)}
 
 <script src="assets/xlsx_mini.js"></script>
 <script src="assets/pasta-conectada.js"></script>
+<script src="assets/bases-excel.js"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -519,7 +522,7 @@ function extrairDoHtml(t){
   const b=corta('const DATA2=',';\nPromise.resolve(DATA2)'); if(b!==null)out.DATA2=JSON.parse(b);
   return out;
 }
-const pasta=criaPastaConectada({escopo:'anl_pagantes_cobranca',extensoes:['.json','.html','.htm']});
+const pasta=criaPastaConectada({escopo:'anl_pagantes_cobranca',extensoes:['.xlsx','.json','.html','.htm']});
 const $=id=>document.getElementById(id);
 function aviso(t,erro){const el=$('paviso');el.textContent=t||'';el.classList.toggle('erro',!!erro);if(erro)$('btnClassico').hidden=false;}
 pasta.aoAvisar=aviso;
@@ -534,6 +537,14 @@ async function processa(r){
   aviso('Lendo os arquivos da pasta "'+r.pasta+'"...');
   try{
     let resumo=null,data=null,sdc=null,usados=[];
+    // 1º: o Excel do acompanhamento (o que tiver "acompanhamento" no nome; senão o maior .xlsx)
+    const xs=r.arquivos.filter(a=>/\.xlsx$/i.test(a.nome)&&!base(a).startsWith('~$'))
+      .sort((a,b)=>(/acompanhamento/i.test(base(b))-/acompanhamento/i.test(base(a)))||((b.modificado||0)-(a.modificado||0))||((b.tamanho||0)-(a.tamanho||0)));
+    let erroX=null;
+    for(const x of xs){
+      try{const m=await doExcel(x);if(m){aplicar({D:m.D,SD:m.SD},m.DATA,m.DATA2);conectado(r,[x.nome]);return;}}
+      catch(e){erroX=e;barra(null);console.warn(x.nome,e);}
+    }
     if(iR){resumo=await lerJson(iR);usados.push(iR.nome);}
     if(iD){data=await lerJson(iD);usados.push(iD.nome);}
     if(iS){sdc=await lerJson(iS);usados.push(iS.nome);}
@@ -547,16 +558,40 @@ async function processa(r){
       }
     }
     if(!resumo||!resumo.D||!resumo.SD){
-      aviso('Não encontrei o resumo.json (nem o HTML independente) na pasta "'+r.pasta+'". Confira se escolheu a pasta certa.',true);
+      aviso(erroX?'Não foi possível ler o Excel da pasta "'+r.pasta+'": '+(erroX.message||erroX):'Não encontrei o Excel do acompanhamento (nem resumo.json ou o HTML independente) na pasta "'+r.pasta+'". Confira se escolheu a pasta certa.',true);
       return;
     }
     aplicar(resumo,data,sdc);
-    $('pstat').classList.add('on');
-    $('ptxt').textContent='Pasta "'+r.pasta+'"'+(r.gravavel===false&&!pasta.suportado?' (modo alternativo)':'')+' · '+usados.join(', ');
-    aviso('');
+    conectado(r,usados);
   }catch(e){
+    barra(null);
     aviso('Não foi possível ler os dados da pasta "'+r.pasta+'": '+(e&&e.message||e),true);
   }
+}
+function conectado(r,usados){
+  barra(null);
+  $('pstat').classList.add('on');
+  $('ptxt').textContent='Pasta "'+r.pasta+'"'+(r.gravavel===false&&!pasta.suportado?' (modo alternativo)':'')+' · '+usados.join(', ');
+  aviso('');
+}
+function barra(f){const b=$('pbar');if(f==null){b.hidden=true;return;}b.hidden=false;b.firstElementChild.style.width=Math.round(f*100)+'%';}
+/* Cache no navegador (IndexedDB): os dados calculados do Excel ficam guardados só neste computador
+   e são reaproveitados enquanto o arquivo não mudar (mesmo nome, tamanho e data). */
+const CACHE_DB='anl_pagantes_cobranca:cache';
+function cacheDb(){return new Promise((ok,f)=>{const q=indexedDB.open(CACHE_DB,1);q.onupgradeneeded=()=>q.result.createObjectStore('c');q.onsuccess=()=>ok(q.result);q.onerror=()=>f(q.error);});}
+async function cacheLer(k){try{const d=await cacheDb();return await new Promise(ok=>{const q=d.transaction('c').objectStore('c').get('ultimo');q.onsuccess=()=>{d.close();ok(q.result&&q.result.k===k?q.result.v:null);};q.onerror=()=>{d.close();ok(null);};});}catch(e){return null;}}
+async function cacheGravar(k,v){try{const d=await cacheDb();d.transaction('c','readwrite').objectStore('c').put({k,v},'ultimo');}catch(e){}}
+async function doExcel(item){
+  let f=item.handle?null:item.arquivo;
+  if(item.handle){try{f=await item.handle.getFile();}catch(e){f=null;}}
+  const chave=f?[item.nome,f.size,f.lastModified,'v1'].join('|'):null;
+  if(chave){const c=await cacheLer(chave);if(c){aviso('Usando os dados já calculados deste Excel (o arquivo não mudou).');return c;}}
+  if(!f||!f.size){aviso('Baixando "'+item.nome+'" do OneDrive...');f=new Blob([await pasta.lerConteudo(item)]);}
+  const t0=Date.now();
+  const m=await BasesExcel.montar(f,(t,fr)=>{aviso(t+' '+Math.round(fr*100)+'%');barra(fr);});
+  console.info('Excel lido em',(Date.now()-t0)/1000,'s');
+  if(chave)cacheGravar(chave,m);
+  return m;
 }
 async function conectar(){const r=await pasta.escolher();if(r)processa(r);}
 $('btnPasta').addEventListener('click',conectar);

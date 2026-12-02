@@ -21,3 +21,9 @@ TAREFA PENDENTE: escrever `prepara_dados.py` que gere esses arquivos a partir do
 - `data.json`: lista de vencidas (campos l, c, z, k, cl, b, a, s, e, q, f, p, y, v, d, sd, nc, mu, ju, x, ck).
 - `sdc.json`: lista com saldo SDC (campos l, c, z, k, s, t, f, v, y, sd, nc, mu, ju, x, ck), ordenada do maior saldo.
 - Alternativa: o HTML independente gerado pelo antigo `montar_standalone.py` (contém D, SD, DATA e DATA2).
+
+## Fonte do painel (v8)
+O painel calcula `D`, `SD`, `data.json` e `sdc.json` direto do Excel do acompanhamento (`assets/bases-excel.js`):
+Acompanhamento (base completa e SDC), Lista de Cobrança (bairro, endereço, situação da entrega) e
+Base Out (Fechado) (classificação). Usa os valores calculados guardados no Excel (cache das fórmulas):
+se o arquivo for salvo por um programa que não grava esses valores, abra e salve no Excel antes.

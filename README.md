@@ -7,16 +7,18 @@ total (SDC de 01/12/2026). Data de referência ("hoje") da análise: 01/12/2026.
 
 ## Painel (GitHub Pages, sem dados)
 O site (`index.html` + `assets/`) **não contém dados de clientes**. Ao abrir, clique em
-**📁 Conectar pasta** e escolha a pasta (PC ou OneDrive/SharePoint) com:
+**📁 Conectar pasta** e escolha a pasta (PC ou OneDrive/SharePoint) que tem o Excel
+`Acompanhamento_Cobranca_Out_x_Nov_2026_com_SDC.xlsx` (gerado por `src/excel/build_excel.py`).
+Pasta em uso: `OneDrive - AEGEA … \Comercial\12 - HTML\HOST_BASES\HTML_ANL_PG`.
 
-| Arquivo | Conteúdo |
-|---|---|
-| `resumo.json` | `{"D": {...}, "SD": {...}}` – indicadores e totais (ver `docs/DADOS.md`) |
-| `data.json` | clientes com fatura 11/26 vencida |
-| `sdc.json` | clientes com saldo vencido no SDC |
+O painel lê o Excel no navegador (`assets/bases-excel.js`, em partes, sem carregar tudo na memória) e
+calcula indicadores e listas a partir das abas *Acompanhamento*, *Lista de Cobrança* (bairro, endereço,
+entrega) e *Base Out (Fechado)* (classificação). A primeira leitura leva poucos segundos; depois os dados
+ficam guardados no navegador (IndexedDB) até o arquivo mudar. Validado: os números batem 100% com o painel v6.
 
-Ou simplesmente o HTML independente antigo (`Painel_Cobranca_Fatura_11-26.html`): o painel
-extrai os dados de dentro dele. Os arquivos podem estar em subpastas (até 6 níveis).
+Alternativas aceitas na pasta: `resumo.json` + `data.json` + `sdc.json` (ver `docs/DADOS.md`) ou o HTML
+independente antigo. O CSV "Fatura de ciclo 11-2026" não é necessário (o Excel já tem esses dados).
+Os arquivos podem estar em subpastas (até 6 níveis).
 
 - A leitura é feita no navegador (File System Access API); nada é enviado a servidor.
 - A pasta fica lembrada; com "Permitir em todas as visitas" no Chrome/Edge ela abre sozinha.
