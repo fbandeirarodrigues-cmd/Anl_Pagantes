@@ -19,3 +19,5 @@
   "Fatura de ciclo MM-AAAA" e SDC (opcional). Ciclo = fatura mais recente; base = pagantes do mês anterior na
   Superintendência Leste; situação calculada contra a data de hoje; chave só por ligação, com aviso de possível troca
   de titular; botão "🔄 Atualizar"; períodos e textos dinâmicos; sem SDC as seções de SDC ficam ocultas.
+- v11 – Saldo de contas atualizado diariamente (pasta "SDC - Att", arquivo "Saldo de contas - Vencido.xlsx") e
+  aviso no topo: verde com as bases do dia, laranja piscando pedindo atualização quando estão desatualizadas.

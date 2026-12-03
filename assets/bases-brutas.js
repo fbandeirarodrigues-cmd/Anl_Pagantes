@@ -101,7 +101,8 @@
     for (const it of arquivos) {
       const nome = it.nome.split("/").pop(), low = nome.toLowerCase();
       if (low.startsWith("~$")) continue;
-      if (/\.xlsx$/i.test(nome)) { if (/^sdc/i.test(nome)) sdc.push({ it, tipo: "xlsx" }); continue; } // ex.: SDC_26.12.01_vencido.xlsx
+      // SDC em xlsx: nome começa com "SDC" ou "Saldo de contas", ou o arquivo está numa pasta "SDC..." (ex.: "SDC - Att/Saldo de contas - Vencido.xlsx")
+      if (/\.xlsx$/i.test(nome)) { if (/^(sdc|saldo de contas)/i.test(nome) || /(^|\/)sdc[^/]*\//i.test(it.nome)) sdc.push({ it, tipo: "xlsx" }); continue; }
       if (!/\.(csv|txt)$/i.test(nome)) continue;
       let h; try { h = await cabecalho(it.arquivo); } catch (e) { continue; }
       const c = h.cab;
@@ -123,6 +124,7 @@
     return { arr: recente(arr, "mes").sort((a, b) => a.mes.localeCompare(b.mes)), fat: recente(fat, "ciclo").sort((a, b) => a.ciclo.localeCompare(b.ciclo)),
       sdc: sdc.sort((a, b) => (b.it.modificado || 0) - (a.it.modificado || 0)) };
   }
+  const dia = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
   const mesAnt = (ym) => { let [a, m] = ym.split("-").map(Number); m--; if (!m) { m = 12; a--; } return a + "-" + p2(m); };
 
   /* ---------------- montar ---------------- */
@@ -245,6 +247,10 @@
       sdcData: S ? sdcData : "", sdcDia: S ? sdcData.slice(0, 5) : "",
       fontes: [aBase.it.nome, ...aDep.map((a) => a.it.nome), F.it.nome].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()),
       semMesAtual: !aAtu,
+      // datas dos arquivos (modificação), para o aviso "bases atualizadas hoje?"; diario = precisa ser de hoje
+      arqs: [{ tipo: "Arrecadação " + MESES[+id.arr[id.arr.length - 1].mes.slice(5) - 1], it: id.arr[id.arr.length - 1].it, diario: 1 },
+        { tipo: "Fatura " + p2(mC) + "/" + String(aC).slice(2), it: F.it, diario: 0 }].concat(S ? [{ tipo: "Saldo de contas", it: S.it, diario: 1 }] : [])
+        .map((a) => ({ tipo: a.tipo, nome: a.it.nome.split("/").pop(), diario: a.diario, mod: a.it.modificado ? dia(new Date(a.it.modificado)) : "" })),
     };
     const r = BE.agregar(linhas, { extra, clas, hoje: br(hoje), per, temSdc: !!S });
     prog("Pronto.", 1);
@@ -256,7 +262,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb1"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb2"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura };

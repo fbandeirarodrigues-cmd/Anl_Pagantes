@@ -13,7 +13,11 @@ O site (`index.html` + `assets/`) **não contém dados de clientes**. Ao abrir, 
 |---|---|---|
 | Arrecadação mensal (`AA.MM - Acomp. de Arrecadação.csv`) | colunas Val. Autenticado + Data Crédito | mês anterior ao ciclo: sim; mês do ciclo: recomendado |
 | Fatura de ciclo (`Fatura de ciclo MM-AAAA.csv`) | colunas Valor Parcela + Referência de Leitura | sim (a mais recente define o ciclo) |
-| SDC (`SDC_AA.MM.DD_vencido.xlsx` ou .csv) | nome começa com "SDC" + colunas NUM_LIGACAO / Saldo_total | não (sem ela, as seções de SDC somem) |
+| Saldo de contas vencido (`SDC - Att\Saldo de contas - Vencido.xlsx`, substituído todo dia) | xlsx numa pasta "SDC…" ou com nome iniciando em "SDC"/"Saldo de contas", com colunas NUM_LIGACAO / Saldo_total | não (sem ela, as seções de SDC somem) |
+
+No topo aparece um aviso: **verde** quando a arrecadação do mês e o saldo de contas foram atualizados hoje
+(data de modificação do arquivo) e **laranja piscando** pedindo atualização quando algum deles é de outro dia.
+Havendo mais de um arquivo de saldo, vale o modificado por último; a data do SDC vem do nome (`SDC_AA.MM.DD`) ou da modificação.
 
 Para atualizar: coloque os arquivos novos nas subpastas e clique em **🔄 Atualizar** (ou recarregue a página).
 Quando sair a fatura de um novo ciclo, o painel vira o período sozinho. Arquivos repetidos do mesmo mês/ciclo:

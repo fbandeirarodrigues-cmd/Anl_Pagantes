@@ -8,6 +8,7 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
   (arrecadação mensal CSV, Fatura de ciclo CSV, SDC opcional; reconhecidas pelo cabeçalho). Filtro: Superintendência
   Leste; chave = ligação (nome diferente → `tt`, aviso de troca de titular); hoje = data do dia; períodos em `D.per`
   aplicados por `aplicaPer` nos `[data-p]`; sem SDC → `body.semsdc`.
+  Aviso de atualização no topo (`#atual`, `avisoAtual()` a partir de `D.per.arqs`): verde = bases diárias de hoje, laranja piscando = desatualizadas.
   Fonte secundária: o Excel do acompanhamento, lido por `assets/bases-excel.js`
   (colunas da aba Acompanhamento pela posição gravada em build_excel.py: B lig, C cliente, D zona, S VL_FAT,
   T venc, U conclusão, W situação, X pago, Y saldo, Z dias, AC sit. lig., AD categoria, AE..AJ SDC; o cabeçalho

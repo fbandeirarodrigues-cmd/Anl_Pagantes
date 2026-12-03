@@ -44,6 +44,15 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .paviso{flex-basis:100%;font-size:12px;color:#bfe0eb}
 .paviso.erro{color:#fff;background:#9a3412;border-radius:8px;padding:8px 12px}
 .paviso:empty{display:none}
+/* Aviso de atualização das bases (cores de estado da paleta: atenção = laranja, OK = verde) */
+.atual{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:600;border:1px solid}
+.atual[hidden]{display:none}
+.atual .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.atual.ok{background:#dcfce7;color:#166534;border-color:#86efac}.atual.ok .dot{background:#16a34a}
+.atual.velho{background:#ffedd5;color:#9a3412;border-color:#f59e0b;animation:pisca 1.4s ease-in-out infinite}.atual.velho .dot{background:#E8710A}
+.atual small{font-weight:400}
+@keyframes pisca{50%{background:#fdba74;border-color:#E8710A}}
+@media (prefers-reduced-motion:reduce){.atual.velho{animation:none}}
 .pbar{flex-basis:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
 .pbar[hidden]{display:none}
 .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a5b8,#7ee0bc);border-radius:999px;transition:width .2s}
@@ -199,6 +208,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </head>
 <body>
 <div class="topo"><div class="in">
+<div class="atual" id="atual" role="status" hidden><span class="dot" aria-hidden="true"></span><span id="atualTxt"></span></div>
 <header>
   <div>
     <div class="eyebrow">Águas do Rio · Superintendência Leste</div>
@@ -367,6 +377,22 @@ function aplicaPer(per,hoje,semSdc){
   STN=['Vencida','Vence hoje','A vencer','Quitada','Fatura zerada','Sem fatura '+P.ciclo];
   NM.st='Situação da fatura '+P.ciclo;
   document.body.classList.toggle('semsdc',!!semSdc);
+  avisoAtual();
+}
+/* Aviso no topo: as bases diárias (arrecadação do mês e saldo de contas) foram atualizadas hoje? */
+function avisoAtual(){
+  const el=$('atual'),A=(P&&P.arqs)||null;
+  if(!A){el.hidden=true;return;}
+  const h=new Date(),hj=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');
+  const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'?';
+  const velhos=A.filter(a=>a.diario&&a.mod!==hj);
+  if(!A.some(a=>a.tipo==='Saldo de contas'))velhos.push({tipo:'Saldo de contas',mod:''});
+  const lista=A.map(a=>a.tipo+' '+br(a.mod)).join(' · ');
+  el.className='atual '+(velhos.length?'velho':'ok');
+  $('atualTxt').innerHTML=velhos.length
+    ?(INDEP?'Arquivo independente com bases desatualizadas: ':'Atualize as bases: ')+velhos.map(a=>esc(a.tipo)+(a.mod?' é de '+br(a.mod):' não encontrado')).join('; ')+'. <small>'+(INDEP?'Peça uma versão nova a quem gerou. ':'Coloque os arquivos de hoje na pasta e clique em 🔄 Atualizar. ')+'('+esc(lista)+')</small>'
+    :'Bases atualizadas hoje ('+br(hj)+'). <small>'+esc(lista)+'</small>';
+  el.hidden=false;
 }
 const brl0=v=>'R$ '+nf.format(Math.round(v));
 const brl=v=>'R$ '+new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);

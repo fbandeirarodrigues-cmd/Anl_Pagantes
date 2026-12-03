@@ -15,7 +15,7 @@
   Quem adiantou referência (pagou em B nota com vencimento ≥ 1º dia de C) está em dia.
 - Grande cliente: saldo vencido ≥ R$ 5.000.
 - Faixa de atraso: 1–7, 8–15, 16–30, >30 dias.
-- SDC (SDC_26.12.01_vencido.xlsx): "Saldo_total" por ligação usado como veio (multa e juros só informativos);
+- SDC (saldo de contas vencido, "Saldo de contas - Vencido.xlsx" do dia; antes SDC_26.12.01_vencido.xlsx): "Saldo_total" por ligação usado como veio (multa e juros só informativos);
   ligação ausente = sem saldo. O SDC trata como vencidas as faturas com vencimento até 01/12.
 - Cluster de saldo vencido (limite superior incluído): 0 sem saldo; ≤100; ≤500; ≤1.000; ≤5.000; ≤20.000; >20.000.
 - Conferência SDC × 11/26 (só VENCIDA): sem saldo no SDC → "Sem saldo no SDC (conferir pagamento em 01/12)";
