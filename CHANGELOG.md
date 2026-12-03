@@ -13,3 +13,5 @@
   paleta Águas do Rio (skill cores-aguas) e IBM Plex Sans; exportação Excel local (xlsx_mini) sem depender do claude.ai.
 - v8 – Painel lê direto o Excel `Acompanhamento_Cobranca_Out_x_Nov_2026_com_SDC.xlsx` da pasta conectada
   (leitor de .xlsx em stream no navegador, barra de progresso, cache no navegador); números conferidos com o v6 (0 diferenças).
+- v9 – Botão "⬇ Baixar HTML independente": arquivo único com os dados atuais, abre offline sem acesso à pasta,
+  com filtros, busca e exportação em Excel.

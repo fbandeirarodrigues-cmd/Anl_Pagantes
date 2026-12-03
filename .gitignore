@@ -8,7 +8,7 @@ dados/
 *.pkl
 *.json
 !package.json
-Painel_Cobranca_Fatura_11-26.html
+Painel_Cobranca_*.html
 _teste_tmp/
 __pycache__/
 *.log

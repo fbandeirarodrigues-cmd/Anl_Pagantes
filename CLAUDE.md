@@ -14,6 +14,10 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
   Os tokens antigos (--b900, --b700...) são apelidos da paleta no `:root`.
 - Seções em acordeão (`details.accs`) fechadas por padrão, com título + resumo de uma linha.
 - Excel do painel: `assets/xlsx_mini.js` + download direto (sem CDN).
+- HTML independente (`gerarIndep`): busca `index.html` + `assets/xlsx_mini.js` do site, embute o xlsx_mini e os dados em
+  `window.__PAINEL_INDEP__` no lugar das tags de pasta-conectada.js e bases-excel.js (as 3 tags precisam continuar
+  com esse texto exato). Com `__PAINEL_INDEP__` a página abre direto, sem botões de pasta.
+  Dentro do `<script>` principal, escrever `<\/script>` (nunca `</script>` literal).
 
 ## Excel (src/excel)
 - xlsxwriter com `constant_memory=True` → escrever linhas SEMPRE em ordem crescente por aba.

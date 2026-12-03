@@ -26,6 +26,11 @@ Os arquivos podem estar em subpastas (até 6 níveis).
 - As exportações em Excel são geradas no navegador (`assets/xlsx_mini.js`) e baixadas direto.
 - Cores: paleta oficial Águas do Rio (`.claude/skills/cores-aguas`).
 
+**⬇ Baixar HTML independente** (aparece depois de conectar a pasta): gera, no navegador, um único
+`.html` (~17 MB) com o painel e os dados atuais embutidos, para enviar a quem não tem acesso à pasta.
+Abre com dois cliques, funciona sem internet e mantém filtros, busca e exportação em Excel. É uma foto:
+não atualiza sozinho. **Contém dados de clientes**: só compartilhe com quem pode ver.
+
 Teste local: `python -m http.server` na raiz e abra http://localhost:8000 (em `file://` o Chrome não abre pastas).
 
 ## Excel

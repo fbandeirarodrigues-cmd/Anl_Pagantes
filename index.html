@@ -207,6 +207,7 @@ td.num,.kpi .s,.col .top,.cl b,.r .t{font-family:var(--cond)}
 <div class="pastabar">
   <button type="button" class="hbtn" id="btnPasta">📁 Conectar pasta</button>
   <button type="button" class="hbtn" id="btnClassico" hidden>Modo alternativo</button>
+  <button type="button" class="hbtn" id="btnIndep" hidden title="Gera um arquivo .html com os dados atuais, que abre sem acesso à pasta">⬇ Baixar HTML independente</button>
   <div class="pstat" id="pstat" role="status"><span class="dot" aria-hidden="true"></span><span id="ptxt">Nenhuma pasta conectada. Os dados ficam no seu computador e não vão para a internet.</span></div>
   <div class="pbar" id="pbar" hidden><i></i></div>
   <div class="paviso" id="paviso" role="alert"></div>
@@ -500,7 +501,9 @@ const ERRO=(id,cols,t)=>{document.getElementById(id).innerHTML=`<tr><td colspan=
 document.getElementById('xTop').hidden=false;document.getElementById('xLista').hidden=false;document.getElementById('xSd').hidden=false;
 
 /* ---------- Dados vindos da pasta conectada (nada de cliente fica no site) ---------- */
+let ULTIMO=null; // últimos dados aplicados (usados para gerar o HTML independente)
 function aplicar(resumo,data,sdc){
+  ULTIMO={resumo,data,sdc};
   D=resumo.D; SD=resumo.SD; FXN=SD.fx.map(f=>f.n);
   ALL=[];ALTA=[];SDL=[];CATS=[];flt='all';txt='';page=0;
   [selCat,selCla,selFx,selSt,selFx2].forEach(S=>S.clear()); Object.keys(OPTS).forEach(k=>OPTS[k]=[]);
@@ -522,11 +525,12 @@ function extrairDoHtml(t){
   const b=corta('const DATA2=',';\nPromise.resolve(DATA2)'); if(b!==null)out.DATA2=JSON.parse(b);
   return out;
 }
-const pasta=criaPastaConectada({escopo:'anl_pagantes_cobranca',extensoes:['.xlsx','.json','.html','.htm']});
+/* Versão independente: o arquivo baixado traz os dados em window.__PAINEL_INDEP__ e não usa pasta. */
+const INDEP=window.__PAINEL_INDEP__||null;
+const pasta=INDEP?null:criaPastaConectada({escopo:'anl_pagantes_cobranca',extensoes:['.xlsx','.json','.html','.htm']});
 const $=id=>document.getElementById(id);
-function aviso(t,erro){const el=$('paviso');el.textContent=t||'';el.classList.toggle('erro',!!erro);if(erro)$('btnClassico').hidden=false;}
-pasta.aoAvisar=aviso;
-if(!pasta.suportado)$('btnClassico').hidden=false;
+function aviso(t,erro){const el=$('paviso');el.textContent=t||'';el.classList.toggle('erro',!!erro);if(erro&&!INDEP)$('btnClassico').hidden=false;}
+if(pasta){pasta.aoAvisar=aviso;if(!pasta.suportado)$('btnClassico').hidden=false;}
 const dec=new TextDecoder('utf-8');
 async function lerTexto(item){return dec.decode(await pasta.lerConteudo(item));}
 async function lerJson(item){return JSON.parse(await lerTexto(item));}
@@ -572,8 +576,33 @@ function conectado(r,usados){
   barra(null);
   $('pstat').classList.add('on');
   $('ptxt').textContent='Pasta "'+r.pasta+'"'+(r.gravavel===false&&!pasta.suportado?' (modo alternativo)':'')+' · '+usados.join(', ');
+  if(ULTIMO)ULTIMO.origem=usados.map(u=>u.split('/').pop()).join(', ');
+  $('btnIndep').hidden=false;
   aviso('');
 }
+/* ---------- HTML independente: este painel + os dados atuais num arquivo só ---------- */
+async function gerarIndep(){
+  if(!ULTIMO)return;
+  const btn=$('btnIndep');btn.disabled=true;
+  try{
+    aviso('Montando o HTML independente...');
+    const txt=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('não consegui ler '+u+' do site');return r.text();};
+    const [html,xm]=await Promise.all([txt('index.html'),txt('assets/xlsx_mini.js')]);
+    const agora=new Date();
+    const dados=JSON.stringify({resumo:ULTIMO.resumo,data:ULTIMO.data,sdc:ULTIMO.sdc,origem:ULTIMO.origem||'',gerado:agora.toISOString()}).replace(/</g,'\\u003c');
+    let out=html;
+    const troca=(a,b)=>{if(out.indexOf(a)<0)throw new Error('página do site em formato inesperado');out=out.replace(a,()=>b);};
+    troca('<script src="assets/xlsx_mini.js"><\/script>','<script>\n'+xm.replace(/<\/(script)/gi,'<\\/$1')+'\n<\/script>');
+    troca('<script src="assets/pasta-conectada.js"><\/script>\n','');
+    troca('<script src="assets/bases-excel.js"><\/script>','<script>window.__PAINEL_INDEP__='+dados+';<\/script>');
+    const dia=agora.toISOString().slice(0,10),nome='Painel_Cobranca_Fatura_11-26_independente_'+dia+'.html';
+    const blob=new Blob([out],{type:'text/html;charset=utf-8'});
+    baixar(blob,nome);
+    aviso('Arquivo gerado: '+nome+' ('+(blob.size/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB). Ele tem nomes, endereços e saldos de clientes: envie só para quem pode ver esses dados.');
+  }catch(e){aviso('Não foi possível gerar o HTML independente: '+(e&&e.message||e),true);}
+  finally{btn.disabled=false;}
+}
+$('btnIndep').addEventListener('click',gerarIndep);
 function barra(f){const b=$('pbar');if(f==null){b.hidden=true;return;}b.hidden=false;b.firstElementChild.style.width=Math.round(f*100)+'%';}
 /* Cache no navegador (IndexedDB): os dados calculados do Excel ficam guardados só neste computador
    e são reaproveitados enquanto o arquivo não mudar (mesmo nome, tamanho e data). */
@@ -593,11 +622,20 @@ async function doExcel(item){
   if(chave)cacheGravar(chave,m);
   return m;
 }
-async function conectar(){const r=await pasta.escolher();if(r)processa(r);}
-$('btnPasta').addEventListener('click',conectar);
-$('btnPasta2').addEventListener('click',conectar);
-$('btnClassico').addEventListener('click',async()=>{const r=await pasta.escolherClassico();if(r)processa(r);});
-pasta.reconectarAoAbrir(processa,'#btnPasta, #btnPasta2');
+if(INDEP){
+  // abre direto com os dados embutidos; sem botões de pasta
+  $('btnPasta').hidden=true;
+  aplicar(INDEP.resumo,INDEP.data,INDEP.sdc);
+  const g=new Date(INDEP.gerado),dt=g.toLocaleDateString('pt-BR')+' às '+g.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  $('pstat').classList.add('on');
+  $('ptxt').textContent='Versão independente · gerada em '+dt+(INDEP.origem?' a partir de '+INDEP.origem:'')+' · não atualiza sozinha';
+}else{
+  const conectar=async()=>{const r=await pasta.escolher();if(r)processa(r);};
+  $('btnPasta').addEventListener('click',conectar);
+  $('btnPasta2').addEventListener('click',conectar);
+  $('btnClassico').addEventListener('click',async()=>{const r=await pasta.escolherClassico();if(r)processa(r);});
+  pasta.reconectarAoAbrir(processa,'#btnPasta, #btnPasta2');
+}
 </script>
 </body>
 </html>
