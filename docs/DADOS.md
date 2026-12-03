@@ -27,3 +27,12 @@ O painel calcula `D`, `SD`, `data.json` e `sdc.json` direto do Excel do acompanh
 Acompanhamento (base completa e SDC), Lista de Cobrança (bairro, endereço, situação da entrega) e
 Base Out (Fechado) (classificação). Usa os valores calculados guardados no Excel (cache das fórmulas):
 se o arquivo for salvo por um programa que não grava esses valores, abra e salve no Excel antes.
+
+## Fonte do painel (v10): bases brutas na pasta HOST_BASES
+`assets/bases-brutas.js` reconhece os arquivos pelo cabeçalho (não pelo nome):
+- Arrecadação (CSV `;`, windows-1252): Ligação, Nome Cliente, Zona, Situação, Val. Autenticado, Data Crédito,
+  Mês/Ano Ref., Tipo, Vencimento, Classificação. O mês do arquivo é a moda da Data Crédito (ou `AA.MM` do nome).
+- Fatura de ciclo (CSV UTF-8 com `sep=;`): Ligação, Nome Cliente, Valor Parcela (somado por ligação), Data de
+  Vencimento (maior), Referência de Leitura (define o ciclo), Situação da Ligação, Categoria, Bairro, Endereço, Entrega.
+- SDC (xlsx com nome iniciando em "SDC" ou CSV): NUM_LIGACAO, Contas_por_cliente, SumVALOR_MULTA, SumVALOR_JUROS,
+  Saldo_total. A data do SDC vem do nome (`SDC_AA.MM.DD`).

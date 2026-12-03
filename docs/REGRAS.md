@@ -1,14 +1,18 @@
 # Regras de negócio
 
-- Base: clientes com pagamento em outubro/2026 (Data Crédito 01–31/10), Val. Autenticado > 0, nas 5 zonas;
-  tipo principal "1-NOTA FISCAL MENSAL". Pagamento válido: Quitada, Quitada a maior/menor; excluídos duplicado,
-  duplicidade, conta cancelada, estornado. Chave: ligação (col. A e O).
+- Ciclo C = fatura de ciclo mais recente na pasta; mês base B = C − 1 (ex.: ciclo 11/26 → base outubro/26).
+- Base: clientes da Superintendência Leste (5 zonas) com pagamento válido no mês B (Data Crédito em B),
+  Val. Autenticado > 0. Pagamento válido: Quitada, Quitada a maior/menor; excluídos duplicado, duplicidade,
+  conta cancelada, estornado. Novos pagantes entram sozinhos a cada mês.
+- Chave: **ligação**. O nome do cliente não é chave (pode haver troca de titularidade): quando o nome muda entre
+  base, pagamentos do mês C ou fatura, a linha recebe o aviso "TROCA DE TITULAR?".
+- Data de corte ("hoje"): sempre a data do dia em que o painel é aberto.
 - Fatura 11/26 (planilha Fatura de ciclo 11-2026): VL_FAT e data de vencimento.
 - Saldo 11/26 = max(0, VL_FAT − pago da referência 11/26 até 30/11). Tolerância R$ 0,50.
-- Situação da fatura vs hoje (01/12/2026): SEM FATURA 11/26; FATURA ZERADA (VL_FAT ≤ 0,50); QUITADA (saldo ≤ 0,50);
+- Situação da fatura vs hoje (data do dia): SEM FATURA 11/26; FATURA ZERADA (VL_FAT ≤ 0,50); QUITADA (saldo ≤ 0,50);
   VENCIDA (venc < hoje); VENCE HOJE; A VENCER.
 - Prioridade 1-ALTA: VENCIDA e "Pagou em out e NÃO pagou em nov". 2-MÉDIA: demais VENCIDAS.
-  Quem adiantou referência (pagou em out nota com vencimento ≥ 01/11) está em dia.
+  Quem adiantou referência (pagou em B nota com vencimento ≥ 1º dia de C) está em dia.
 - Grande cliente: saldo vencido ≥ R$ 5.000.
 - Faixa de atraso: 1–7, 8–15, 16–30, >30 dias.
 - SDC (SDC_26.12.01_vencido.xlsx): "Saldo_total" por ligação usado como veio (multa e juros só informativos);

@@ -152,7 +152,7 @@
     const base = [];
     await lerAba(arquivo, ent, sst, pAc, ["B", "C", "D", "S", "T", "U", "W", "X", "Y", "Z", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ"], (o, n) => {
       if (n === 1 || o.B == null) return;
-      const sd = r2(num(o.AE)), st = STATUS.indexOf(String(o.W || "").trim().toUpperCase());
+      const w = String(o.W || "").trim().toUpperCase(), st = w.startsWith("SEM FATURA") ? 5 : STATUS.indexOf(w), sd = r2(num(o.AE));
       const x = typeof o.AI === "string" && /^\d\./.test(o.AI) ? +o.AI[0] : fxIdx(sd);
       const ckt = String(o.AJ || "").trim(), ck = ckt ? CK.findIndex((c) => c.toLowerCase() === ckt.toLowerCase()) : -1;
       base.push({
@@ -165,7 +165,7 @@
     feito += peso.ac;
     if (!base.length) throw new Error("a aba Acompanhamento está vazia");
 
-    const venc = base.filter((r) => r.t === 0), ligVenc = new Set(venc.map((r) => r.l));
+    const ligVenc = new Set(base.filter((r) => r.t === 0).map((r) => r.l));
 
     // Lista de Cobrança: bairro, endereço, situação da entrega (cabeçalho na linha 4)
     const extra = new Map();
@@ -184,40 +184,57 @@
     }, avanca("Lendo a aba Base Out (classificação)..."));
     feito += peso.out;
     prog("Calculando indicadores...", 0.995);
+    const r = agregar(base, { extra, clas, hoje: hoje || "01/12/2026", per: PER_PADRAO, temSdc: true });
+    prog("Pronto.", 1);
+    return r;
+  }
 
-    /* ---- D: indicadores ---- */
+  /* Período padrão (material de Out × Nov 2026), usado pelo Excel pronto e pelos JSON antigos. */
+  const PER_PADRAO = { ciclo: "11/26", cicloArq: "11-26", mesBase: "outubro", mesAtual: "novembro", abBase: "out", abAtual: "nov",
+    baseIni: "01/10", baseFim: "31/10/2026", adiant: "01/11/2026", corte: "30/11", corteAno: "30/11/2026", diaPos: "01/12",
+    sdcData: "01/12/2026", sdcDia: "01/12" };
+
+  /* Monta D, SD, DATA e DATA2 a partir das linhas da base (um objeto por cliente).
+     r = { l, c, z, k, s, f (null = sem fatura), v (AAAA-MM-DD), u (perfil 0/1/2), t (situação 0..5), p, y, d, sd, nc, mu, ju, x, ck,
+           tt (true = nome diferente no mês atual ou na fatura: possível troca de titular) } */
+  function agregar(base, o) {
+    const per = o.per || PER_PADRAO, extra = o.extra || new Map(), clas = o.clas || new Map();
+    const STN = STATUS.slice(0, 5).concat(["SEM FATURA " + per.ciclo]);
+    const venc = base.filter((r) => r.t === 0);
     const soma = (L, f) => r2(L.reduce((a, r) => a + f(r), 0)), sy = (L) => soma(L, (r) => r.y);
     const alta = venc.filter((r) => r.u === 0), hojeL = base.filter((r) => r.t === 1);
     const fxAtraso = FAIXAS.map((n, i) => { const L = venc.filter((r) => faixaAtraso(r.d) === i); return { n, c: L.length, v: sy(L) }; }).filter((f, i) => i < 3 || f.c);
+    const perfis = ["Pagou em " + per.abBase + " e não pagou em " + per.abAtual, "Pagou em " + per.abBase + " e " + per.abAtual, PERFIL[2]];
     const D = {
-      hoje: hoje || "01/12/2026", n: base.length, fat: soma(base, (r) => r.f || 0),
+      hoje: o.hoje, per, n: base.length, fat: soma(base, (r) => r.f || 0),
       nV: venc.length, sV: sy(venc), nA: alta.length, sA: sy(alta), nH: hojeL.length, sH: sy(hojeL),
       nQ: base.filter((r) => r.t === 3).length, grande: venc.filter((r) => r.y >= 5000).length,
-      status: STATUS.map((n, i) => { const L = base.filter((r) => r.t === i); return { n, c: L.length, v: sy(L) }; }),
+      status: STN.map((n, i) => { const L = base.filter((r) => r.t === i); return { n, c: L.length, v: sy(L) }; }),
       faixa: fxAtraso,
-      perfil: PERFIL.map((n, i) => { const L = venc.filter((r) => r.u === i); return { n, c: L.length, v: sy(L) }; }),
+      perfil: perfis.map((n, i) => { const L = venc.filter((r) => r.u === i); return { n, c: L.length, v: sy(L) }; }),
       zona: ZONAS.map(([, n]) => { const L = venc.filter((r) => r.z === n); return { n, c: L.length, v: sy(L) }; }),
     };
     /* ---- SD: saldo vencido (SDC) ---- */
     const comSd = base.filter((r) => r.sd > 0), prev = comSd.filter((r) => r.t !== 0);
     const SD = {
+      sem: !o.temSdc,
       n: comSd.length, v: soma(comSd, (r) => r.sd), k: comSd.reduce((a, r) => a + r.nc, 0), prev: prev.length, prevV: soma(prev, (r) => r.sd),
       fx: FX.map((n, i) => { const L = base.filter((r) => r.x === i); return { n, c: L.length, v: soma(L, (r) => r.sd), k: L.reduce((a, r) => a + r.nc, 0), V: L.filter((r) => r.t === 0).length }; }),
       ck: CK.map((_, i) => { const L = venc.filter((r) => r.ck === i); return { c: L.length, s: sy(L), d: soma(L, (r) => r.sd) }; }),
-      top: prev.slice().sort((a, b) => b.sd - a.sd).slice(0, 10).map((r) => ({ l: r.l, c: r.c, k: r.k, v: r.sd, q: r.nc, st: STATUS[r.t] })),
+      top: prev.slice().sort((a, b) => b.sd - a.sd).slice(0, 10).map((r) => ({ l: r.l, c: r.c, k: r.k, v: r.sd, q: r.nc, st: STN[r.t] })),
     };
     /* ---- DATA: vencidas (data.json) ---- */
     const DATA = venc.map((r) => {
       const e = extra.get(r.l) || {};
       return { l: r.l, c: r.c, z: r.z, k: r.k, cl: clas.get(r.l) || "SEM CLASSIFICAÇÃO", b: e.b || "", a: e.a || "", s: r.s, e: e.e || "", q: r.u,
-        f: r.f || 0, p: r.p, y: r.y, v: r.v, d: r.d, sd: r.sd, nc: r.nc, mu: r.mu, ju: r.ju, x: r.x, ck: r.ck };
+        f: r.f || 0, p: r.p, y: r.y, v: r.v, d: r.d, sd: r.sd, nc: r.nc, mu: r.mu, ju: r.ju, x: r.x, ck: r.ck, ...(r.tt ? { tt: 1 } : {}) };
     });
     /* ---- DATA2: com saldo SDC (sdc.json) ---- */
     const DATA2 = comSd.slice().sort((a, b) => b.sd - a.sd).map((r) => ({ l: r.l, c: r.c, z: r.z, k: r.k, s: r.s, t: r.t, f: r.f || 0, v: r.v, y: r.y,
-      sd: r.sd, nc: r.nc, mu: r.mu, ju: r.ju, x: r.x, ck: r.ck }));
-    prog("Pronto.", 1);
+      sd: r.sd, nc: r.nc, mu: r.mu, ju: r.ju, x: r.x, ck: r.ck, ...(r.tt ? { tt: 1 } : {}) }));
     return { D, SD, DATA, DATA2 };
   }
 
-  global.BasesExcel = { montar, zipEntradas, lerAba };
+  global.BasesExcel = { montar, zipEntradas, lerAba, lerShared, caminhosAbas, agregar, PER_PADRAO,
+    util: { ZONAS, zonaNome, STATUS, FX, CK, num, r2, iso, faixaAtraso, fxIdx, TOL } };
 })(typeof window !== "undefined" ? window : globalThis);

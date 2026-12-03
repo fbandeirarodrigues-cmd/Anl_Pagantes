@@ -27,7 +27,7 @@
       suportado,
       aoAvisar: null,
       get nome() { return dirAtual ? dirAtual.name : null; },
-      escolher, escolherClassico, reconectarAoAbrir, lerConteudo, atualizarJson, gravarArquivo, esquecer,
+      escolher, escolherClassico, reconectarAoAbrir, lerConteudo, atualizarJson, gravarArquivo, esquecer, relistar,
     };
     const avisar = (t, erro) => { try { api.aoAvisar && api.aoAvisar(t, !!erro); } catch (e) { /* aviso nunca derruba a página */ } };
 
@@ -119,6 +119,12 @@
       await guardar(dir);
       pendente = null;
       try { return await abrir(dir); } catch (e) { return erroPasta(e, dir.name); }
+    }
+
+    /* ---------- ler de novo a pasta já conectada (arquivos novos ou alterados) ---------- */
+    async function relistar() {
+      if (!dirAtual) { avisar("Nenhuma pasta conectada. Clique em \"Conectar pasta\".", true); return null; }
+      try { return await abrir(dirAtual); } catch (e) { return erroPasta(e, dirAtual.name); }
     }
 
     /* ---------- modo alternativo (Firefox, celular): lê, não grava nem lembra ---------- */

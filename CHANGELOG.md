@@ -15,3 +15,7 @@
   (leitor de .xlsx em stream no navegador, barra de progresso, cache no navegador); números conferidos com o v6 (0 diferenças).
 - v9 – Botão "⬇ Baixar HTML independente": arquivo único com os dados atuais, abre offline sem acesso à pasta,
   com filtros, busca e exportação em Excel.
+- v10 – Painel lê as bases brutas da pasta HOST_BASES (`assets/bases-brutas.js`): CSVs mensais de arrecadação,
+  "Fatura de ciclo MM-AAAA" e SDC (opcional). Ciclo = fatura mais recente; base = pagantes do mês anterior na
+  Superintendência Leste; situação calculada contra a data de hoje; chave só por ligação, com aviso de possível troca
+  de titular; botão "🔄 Atualizar"; períodos e textos dinâmicos; sem SDC as seções de SDC ficam ocultas.

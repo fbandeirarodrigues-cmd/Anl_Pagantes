@@ -4,7 +4,11 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
 
 ## Painel (index.html, publicado no GitHub Pages)
 - Repositório PÚBLICO: o HTML não pode ter nenhum dado (nem agregados, nem nomes do Top 10).
-  Tudo vem da pasta conectada. Fonte principal: o Excel do acompanhamento, lido por `assets/bases-excel.js`
+  Tudo vem da pasta conectada (HOST_BASES). Fonte principal (v10): bases brutas lidas por `assets/bases-brutas.js`
+  (arrecadação mensal CSV, Fatura de ciclo CSV, SDC opcional; reconhecidas pelo cabeçalho). Filtro: Superintendência
+  Leste; chave = ligação (nome diferente → `tt`, aviso de troca de titular); hoje = data do dia; períodos em `D.per`
+  aplicados por `aplicaPer` nos `[data-p]`; sem SDC → `body.semsdc`.
+  Fonte secundária: o Excel do acompanhamento, lido por `assets/bases-excel.js`
   (colunas da aba Acompanhamento pela posição gravada em build_excel.py: B lig, C cliente, D zona, S VL_FAT,
   T venc, U conclusão, W situação, X pago, Y saldo, Z dias, AC sit. lig., AD categoria, AE..AJ SDC; o cabeçalho
   dessa aba está deslocado a partir de X, não usar o cabeçalho). Se mudar o layout do Excel, ajustar aqui.
@@ -15,8 +19,8 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
 - Seções em acordeão (`details.accs`) fechadas por padrão, com título + resumo de uma linha.
 - Excel do painel: `assets/xlsx_mini.js` + download direto (sem CDN).
 - HTML independente (`gerarIndep`): busca `index.html` + `assets/xlsx_mini.js` do site, embute o xlsx_mini e os dados em
-  `window.__PAINEL_INDEP__` no lugar das tags de pasta-conectada.js e bases-excel.js (as 3 tags precisam continuar
-  com esse texto exato). Com `__PAINEL_INDEP__` a página abre direto, sem botões de pasta.
+  `window.__PAINEL_INDEP__` no lugar das tags de pasta-conectada.js, bases-excel.js e bases-brutas.js (as 4 tags `<script src=...>`
+  precisam continuar com esse texto exato). Com `__PAINEL_INDEP__` a página abre direto, sem botões de pasta.
   Dentro do `<script>` principal, escrever `<\/script>` (nunca `</script>` literal).
 
 ## Excel (src/excel)

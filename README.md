@@ -1,24 +1,27 @@
-# Painel de cobrança – água (Fatura 11/26)
+# Painel de cobrança – água (Superintendência Leste)
 
-Acompanhamento de cobrança de clientes que pagaram em outubro/2026 nas zonas
-16-SAO GONCALO, 12-MARICA, 9-ITABORAI, 19-TANGUA e 18-SAQUAREMA, cruzado com os
-pagamentos de novembro (até 30/11), a fatura do ciclo 11/2026 e o saldo vencido
-total (SDC de 01/12/2026). Data de referência ("hoje") da análise: 01/12/2026.
+Acompanhamento de cobrança dos clientes que pagaram no mês anterior ao ciclo de faturamento mais recente,
+nas zonas 16-SAO GONCALO, 12-MARICA, 9-ITABORAI, 19-TANGUA e 18-SAQUAREMA, cruzado com os pagamentos do mês
+do ciclo, a fatura do ciclo e o saldo vencido total (SDC). A data de corte de vencimento é **sempre o dia de hoje**.
 
 ## Painel (GitHub Pages, sem dados)
 O site (`index.html` + `assets/`) **não contém dados de clientes**. Ao abrir, clique em
-**📁 Conectar pasta** e escolha a pasta (PC ou OneDrive/SharePoint) que tem o Excel
-`Acompanhamento_Cobranca_Out_x_Nov_2026_com_SDC.xlsx` (gerado por `src/excel/build_excel.py`).
-Pasta em uso: `OneDrive - AEGEA … \Comercial\12 - HTML\HOST_BASES\HTML_ANL_PG`.
+**📁 Conectar pasta** e escolha a pasta `OneDrive - AEGEA … \Comercial\12 - HTML\HOST_BASES`
+(com as subpastas de arrecadação e faturamento). O painel procura em todas as subpastas:
 
-O painel lê o Excel no navegador (`assets/bases-excel.js`, em partes, sem carregar tudo na memória) e
-calcula indicadores e listas a partir das abas *Acompanhamento*, *Lista de Cobrança* (bairro, endereço,
-entrega) e *Base Out (Fechado)* (classificação). A primeira leitura leva poucos segundos; depois os dados
-ficam guardados no navegador (IndexedDB) até o arquivo mudar. Validado: os números batem 100% com o painel v6.
+| Base | Como é reconhecida | Obrigatória |
+|---|---|---|
+| Arrecadação mensal (`AA.MM - Acomp. de Arrecadação.csv`) | colunas Val. Autenticado + Data Crédito | mês anterior ao ciclo: sim; mês do ciclo: recomendado |
+| Fatura de ciclo (`Fatura de ciclo MM-AAAA.csv`) | colunas Valor Parcela + Referência de Leitura | sim (a mais recente define o ciclo) |
+| SDC (`SDC_AA.MM.DD_vencido.xlsx` ou .csv) | nome começa com "SDC" + colunas NUM_LIGACAO / Saldo_total | não (sem ela, as seções de SDC somem) |
 
-Alternativas aceitas na pasta: `resumo.json` + `data.json` + `sdc.json` (ver `docs/DADOS.md`) ou o HTML
-independente antigo. O CSV "Fatura de ciclo 11-2026" não é necessário (o Excel já tem esses dados).
-Os arquivos podem estar em subpastas (até 6 níveis).
+Para atualizar: coloque os arquivos novos nas subpastas e clique em **🔄 Atualizar** (ou recarregue a página).
+Quando sair a fatura de um novo ciclo, o painel vira o período sozinho. Arquivos repetidos do mesmo mês/ciclo:
+vale o modificado por último. A leitura (`assets/bases-brutas.js`) é feita em partes, no navegador; o resultado
+fica em cache (IndexedDB) até algum arquivo mudar ou o dia virar.
+
+Alternativas ainda aceitas (se não houver bases brutas): o Excel `Acompanhamento_Cobranca_..._com_SDC.xlsx`
+(`assets/bases-excel.js`), `resumo.json` + `data.json` + `sdc.json` ou o HTML independente antigo.
 
 - A leitura é feita no navegador (File System Access API); nada é enviado a servidor.
 - A pasta fica lembrada; com "Permitir em todas as visitas" no Chrome/Edge ela abre sozinha.
