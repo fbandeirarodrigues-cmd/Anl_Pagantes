@@ -21,3 +21,7 @@
   de titular; botão "🔄 Atualizar"; períodos e textos dinâmicos; sem SDC as seções de SDC ficam ocultas.
 - v11 – Saldo de contas atualizado diariamente (pasta "SDC - Att", arquivo "Saldo de contas - Vencido.xlsx") e
   aviso no topo: verde com as bases do dia, laranja piscando pedindo atualização quando estão desatualizadas.
+- v12 – Radar com 4 visões em sanfona (pagou em M-2 e não em M-1 nem M; pagou em M-2 e não em M-1; pagou em M-2 e M-1 e
+  não em M; pagou em M-1 e não em M), sobre os 3 últimos meses de arrecadação, só com quem tem débito vencido em aberto
+  (fatura vencida não paga ou saldo de contas); prévia de faturamento consolidada (vários arquivos por ciclo, só LIBERADA);
+  aviso compacto com as 3 bases do dia (arrecadação, faturamento, saldo de contas); exportação Excel por visão.

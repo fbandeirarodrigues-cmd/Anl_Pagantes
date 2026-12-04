@@ -12,8 +12,14 @@ O site (`index.html` + `assets/`) **não contém dados de clientes**. Ao abrir, 
 | Base | Como é reconhecida | Obrigatória |
 |---|---|---|
 | Arrecadação mensal (`AA.MM - Acomp. de Arrecadação.csv`) | colunas Val. Autenticado + Data Crédito | mês anterior ao ciclo: sim; mês do ciclo: recomendado |
-| Fatura de ciclo (`Fatura de ciclo MM-AAAA.csv`) | colunas Valor Parcela + Referência de Leitura | sim (a mais recente define o ciclo) |
+| Fatura de ciclo / prévia de faturamento (`Fatura de ciclo MM-AAAA*.csv`, pode ter vários arquivos por ciclo, ex.: `_401_a_421` e `_65`) | colunas Valor Parcela + Referência de Leitura | sim: o ciclo seguinte ao mês mais antigo da arrecadação |
 | Saldo de contas vencido (`SDC - Att\Saldo de contas - Vencido.xlsx`, substituído todo dia) | xlsx numa pasta "SDC…" ou com nome iniciando em "SDC"/"Saldo de contas", com colunas NUM_LIGACAO / Saldo_total | não (sem ela, as seções de SDC somem) |
+
+**Radar** (topo do painel): com os 3 últimos meses de arrecadação (ex.: out, nov e dez parcial), 4 visões em sanfona:
+pagou em out e não pagou em nov nem dez (mais prioritário); pagou em out e não pagou em nov; pagou em out e nov e não
+pagou em dez; pagou em nov e não pagou em dez. Só entra quem tem débito vencido em aberto (fatura vencida e não paga
+ou saldo no Saldo de contas). Cada visão tem busca, filtro de zona e exportação em Excel. As visões andam sozinhas
+quando entra um mês novo. Abaixo do radar fica o detalhe da fatura do ciclo (mesmas seções de antes).
 
 No topo aparece um aviso: **verde** quando a arrecadação do mês e o saldo de contas foram atualizados hoje
 (data de modificação do arquivo) e **laranja piscando** pedindo atualização quando algum deles é de outro dia.

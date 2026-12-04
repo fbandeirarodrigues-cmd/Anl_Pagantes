@@ -9,11 +9,17 @@
    - SDC (opcional, "SDC_26.12.01_vencido.xlsx" ou .csv): NUM_LIGACAO, Contas_por_cliente, SumVALOR_MULTA,
      SumVALOR_JUROS, Saldo_total.
 
-   Regra (docs/REGRAS.md), sempre sobre o ciclo de fatura mais recente C:
-   - base = clientes (chave ligação + nome) com pagamento válido no mês anterior a C, nas 5 zonas;
+   Janela: os 3 últimos meses de arrecadação da pasta (ex.: out, nov, dez parcial).
+   Detalhe do ciclo (mesma regra de antes) sobre o mês mais antigo da janela B e o ciclo C = B + 1:
+   - base = clientes (chave ligação) com pagamento válido no mês B, nas 5 zonas;
    - "pagou no mês" = pagamento válido no mês de C; adiantou = NF mensal paga no mês base com vencimento >= 1º dia de C;
    - fatura C: VL_FAT = soma das parcelas; pago da referência C = pagamentos válidos com Mês/Ano = C (mês de C em diante);
    - situação comparada com HOJE (data do computador), não com uma data fixa.
+   Radar (visões por comportamento de pagamento, todos os pagantes da Superintendência Leste na janela):
+   - "pagou no mês" = pagamento válido com Data Crédito no mês (qualquer referência);
+   - em aberto = fatura de algum ciclo da janela vencida e não paga (pagos da referência em qualquer mês) OU saldo de contas > 0.
+   Fatura de ciclo: um ciclo pode vir em vários arquivos (ex.: grupos 401 a 421 e 65); todos são somados.
+   Só entram no valor as linhas com Situacao Conta = LIBERADA (a prévia do mês traz contas ainda em leitura/análise).
    Tudo é lido no navegador; nada sai do computador. Depende de bases-excel.js (agregar e leitor de .xlsx). */
 (function (global) {
   "use strict";
@@ -124,12 +130,16 @@
         if (ciclo) fat.push({ it, h, ciclo });
       } else if (c.includes("numligacao") && c.includes("saldototal")) sdc.push({ it, h, tipo: "csv" });
     }
-    // mesmo mês/ciclo em mais de uma pasta: fica o arquivo mais recente
-    const recente = (L, k) => { const m = new Map(); L.forEach((x) => { const o = m.get(x[k]); if (!o || (x.it.modificado || 0) > (o.it.modificado || 0)) m.set(x[k], x); }); return [...m.values()]; };
-    return { arr: recente(arr, "mes").sort((a, b) => a.mes.localeCompare(b.mes)), fat: recente(fat, "ciclo").sort((a, b) => a.ciclo.localeCompare(b.ciclo)),
+    // mesmo mês em mais de uma pasta: fica o arquivo mais recente. Fatura: o ciclo pode ter vários arquivos (somados);
+    // o mesmo arquivo (mesmo nome) em duas pastas conta uma vez só, o mais recente.
+    const recente = (L, k) => { const m = new Map(); L.forEach((x) => { const o = m.get(k(x)); if (!o || (x.it.modificado || 0) > (o.it.modificado || 0)) m.set(k(x), x); }); return [...m.values()]; };
+    const base = (x) => x.it.nome.split("/").pop().toLowerCase();
+    return { arr: recente(arr, (x) => x.mes).sort((a, b) => a.mes.localeCompare(b.mes)),
+      fat: recente(fat, (x) => x.ciclo + "|" + base(x)).sort((a, b) => a.ciclo.localeCompare(b.ciclo) || base(a).localeCompare(base(b))),
       sdc: sdc.sort((a, b) => (b.it.modificado || 0) - (a.it.modificado || 0)) };
   }
   const dia = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+  const mesSeg = (ym) => { let [a, m] = ym.split("-").map(Number); m++; if (m > 12) { m = 1; a++; } return a + "-" + p2(m); };
   const mesAnt = (ym) => { let [a, m] = ym.split("-").map(Number); m--; if (!m) { m = 12; a--; } return a + "-" + p2(m); };
 
   /* ---------------- montar ---------------- */
@@ -140,17 +150,43 @@
     prog("Identificando as bases da pasta...", 0);
     const id = await identificar(arquivos);
     if (!id.fat.length) throw new Error("não encontrei a Fatura de ciclo (.csv) na pasta");
-    const F = id.fat[id.fat.length - 1], C = F.ciclo, B = mesAnt(C);
+    if (!id.arr.length) throw new Error("não encontrei o Acompanhamento de Arrecadação (.csv) na pasta");
+    // janela: até 3 meses seguidos de arrecadação, terminando no mais recente (M)
+    const W = [id.arr[id.arr.length - 1].mes];
+    while (W.length < 3 && id.arr.some((x) => x.mes === mesAnt(W[0]))) W.unshift(mesAnt(W[0]));
+    const B = W[0], C = mesSeg(B), FC = id.fat.filter((x) => x.ciclo === C);
+    if (!FC.length) throw new Error("falta a Fatura de ciclo " + C.slice(5) + "-" + C.slice(0, 4) + " (ciclo seguinte a " + MESES[+B.slice(5) - 1] + ", mês mais antigo da arrecadação)");
+    const F = FC[0];
     const aBase = id.arr.find((x) => x.mes === B);
-    if (!aBase) throw new Error("falta o Acompanhamento de Arrecadação de " + MESES[+B.slice(5) - 1] + "/" + B.slice(0, 4) + " (mês anterior à fatura " + C.slice(5) + "/" + C.slice(0, 4) + ")");
     const aAtu = id.arr.find((x) => x.mes === C), aDep = id.arr.filter((x) => x.mes >= C);
+    // ciclos de fatura usados no radar: do ciclo C em diante (no máximo 3)
+    const REFS = [...new Set(id.fat.map((x) => x.ciclo))].filter((c) => c >= C).slice(0, 3);
+    const fatArqs = id.fat.filter((x) => REFS.includes(x.ciclo));
     let S = id.sdc[0] || null;
 
     const hojeD = op.hoje || new Date(), hoje = hojeD.getFullYear() + "-" + p2(hojeD.getMonth() + 1) + "-" + p2(hojeD.getDate());
     const mC = +C.slice(5), aC = +C.slice(0, 4), mB = +B.slice(5), aB = +B.slice(0, 4), refC = p2(mC) + "/" + aC, ini = C + "-01";
-    const blobs = { base: await arquivo(aBase.it), dep: await Promise.all(aDep.map((x) => arquivo(x.it))), fat: await arquivo(F.it), sdc: S ? await Promise.resolve().then(() => arquivo(S.it)).catch(() => null) : null };
-    const total = blobs.base.size + blobs.dep.reduce((a, b) => a + b.size, 0) + blobs.fat.size + (blobs.sdc ? blobs.sdc.size : 0) || 1;
+    const blobs = { base: await arquivo(aBase.it), dep: await Promise.all(aDep.map((x) => arquivo(x.it))), fat: await Promise.all(fatArqs.map((x) => arquivo(x.it))), sdc: S ? await Promise.resolve().then(() => arquivo(S.it)).catch(() => null) : null };
+    const total = blobs.base.size + blobs.dep.reduce((a, b) => a + b.size, 0) + blobs.fat.reduce((a, b) => a + b.size, 0) + (blobs.sdc ? blobs.sdc.size : 0) || 1;
     let feito = 0; const avanca = (t) => (l) => prog(t, Math.min(0.99, (feito + l) / total));
+
+    /* radar: todos os pagantes da Leste na janela. Cada pagamento conta só no arquivo do seu mês (evita duplicar). */
+    const rd = new Map(); // ligação -> { c, z, cl, tt, pm (bits dos meses de W), pr: { ciclo: pago da referência } }
+    const radar = (f, h, mesArq) => {
+      const iL2 = h[0], iDc2 = h[1], iVa2 = h[2], iZ2 = h[3], iS2 = h[4], iCli2 = h[5], iMes2 = h[6], iAno2 = h[7], iCl2 = h[8];
+      if (!ZONAS_OK.has(zonaCod(f[iZ2]))) return;
+      const va = num(f[iVa2]); if (!(va > 0) || !VALIDO.has(String(f[iS2]).trim().toLowerCase())) return;
+      const dm = data(f[iDc2]).slice(0, 7); if (dm !== mesArq) return;
+      const bit = W.indexOf(dm); if (bit < 0) return;
+      const l = String(f[iL2]).trim(), nome = String(f[iCli2]).trim();
+      let o = rd.get(l);
+      if (!o) { o = { c: nome, z: U.zonaNome(f[iZ2]), cl: iCl2 >= 0 ? String(f[iCl2] || "").trim() : "", tt: false, pm: 0, pr: {} }; rd.set(l, o); }
+      else if (nome && norm(nome) !== norm(o.c)) o.tt = true;
+      o.pm |= 1 << bit;
+      const ref = String(f[iAno2]).trim() + "-" + p2(+f[iMes2]);
+      if (REFS.includes(ref)) o.pr[ref] = (o.pr[ref] || 0) + va;
+    };
+    const colsRadar = (h) => [col(h, "Nº Ligação"), col(h, "Data Crédito"), col(h, "Val. Autenticado"), col(h, "Zona (Localidade)"), col(h, "Situação Pagto"), col(h, "Cliente"), col(h, "Mês"), col(h, "Ano"), col(h, "Classificação")];
 
     /* 1) mês base: quem pagou (chave ligação|cliente) */
     const hA = aBase.h.cab, iL = col(hA, "Nº Ligação"), iMes = col(hA, "Mês"), iAno = col(hA, "Ano"), iV = col(hA, "Vencimento"), iDc = col(hA, "Data Crédito"),
@@ -158,7 +194,9 @@
     if ([iL, iMes, iAno, iV, iDc, iVa, iZ, iCli, iT, iS].some((i) => i < 0)) throw new Error("o Acompanhamento de Arrecadação não tem as colunas esperadas");
     // Chave = Nº da ligação (matrícula). O nome é só informação: se mudar depois, marca possível troca de titular.
     const base = new Map(); // ligação -> { l, c, z, nf (maior venc. NF mensal), pa (maior venc. parcela/avulsa), cl }
+    const crB = colsRadar(hA);
     await lerCsv(blobs.base, aBase.h, (f) => {
+      radar(f, crB, B);
       if (!ZONAS_OK.has(zonaCod(f[iZ]))) return;
       if (!VALIDO.has(String(f[iS]).trim().toLowerCase()) || !(num(f[iVa]) > 0)) return;
       if (data(f[iDc]).slice(0, 7) !== B) return;
@@ -177,7 +215,9 @@
     for (let j = 0; j < aDep.length; j++) {
       const a = aDep[j], h = a.h.cab, b = blobs.dep[j];
       const jL = col(h, "Nº Ligação"), jMes = col(h, "Mês"), jAno = col(h, "Ano"), jDc = col(h, "Data Crédito"), jVa = col(h, "Val. Autenticado"), jCli = col(h, "Cliente"), jS = col(h, "Situação Pagto");
+      const cr = colsRadar(h);
       await lerCsv(b, a.h, (f) => {
+        radar(f, cr, a.mes);
         const k = String(f[jL]).trim(), o = base.get(k); if (!o) return;
         const va = num(f[jVa]); if (!VALIDO.has(String(f[jS]).trim().toLowerCase()) || !(va > 0)) return;
         nomeDif(o, f[jCli]);
@@ -188,18 +228,27 @@
       feito += b.size;
     }
 
-    /* 3) fatura do ciclo C, só das ligações da base */
-    const ligs = new Set(base.keys()), fat = new Map(), hF = F.h.cab, fNome = col(hF, "Nome Cliente");
-    const fL = col(hF, "N. da Ligacao"), fV = col(hF, "Valor Parcela"), fVe = col(hF, "Data de Vencimento"), fSl = col(hF, "Situacao Ligacao"), fCat = col(hF, "Categoria"),
-      fB = col(hF, "Nome do Bairro"), fEnd = col(hF, "Endereco Ligacao"), fE = col(hF, "Situacao Lancamento");
-    if ([fL, fV, fVe].some((i) => i < 0)) throw new Error("a Fatura de ciclo não tem as colunas esperadas");
-    await lerCsv(blobs.fat, F.h, (f) => {
-      const l = String(f[fL]).trim(); if (!ligs.has(l)) return;
-      let o = fat.get(l);
-      if (!o) { o = { s: 0, v: "", sl: f[fSl] || "", k: f[fCat] || "", b: f[fB] || "", a: f[fEnd] || "", e: f[fE] || "" }; fat.set(l, o); if (fNome >= 0) nomeDif(base.get(l), f[fNome]); }
-      o.s += num(f[fV]); const v = data(f[fVe]); if (v > o.v) o.v = v;
-    }, avanca("Lendo a fatura do ciclo " + p2(mC) + "/" + aC + "..."));
-    feito += blobs.fat.size;
+    /* 3) faturas dos ciclos C em diante (vários arquivos por ciclo), só das ligações da base e do radar */
+    const ligs = new Set([...base.keys(), ...rd.keys()]), fats = new Map(REFS.map((c) => [c, new Map()]));
+    let pendentes = 0; // linhas da prévia ainda não liberadas (em leitura/análise)
+    for (let j = 0; j < fatArqs.length; j++) {
+      const FA = fatArqs[j], hF = FA.h.cab, fat = fats.get(FA.ciclo), fNome = col(hF, "Nome Cliente");
+      const fL = col(hF, "N. da Ligacao"), fV = col(hF, "Valor Parcela"), fVe = col(hF, "Data de Vencimento"), fSl = col(hF, "Situacao Ligacao"), fCat = col(hF, "Categoria"),
+        fB = col(hF, "Nome do Bairro"), fEnd = col(hF, "Endereco Ligacao"), fE = col(hF, "Situacao Lancamento"), fSc = col(hF, "Situacao Conta");
+      if ([fL, fV, fVe].some((i) => i < 0)) throw new Error('a Fatura de ciclo "' + FA.it.nome.split("/").pop() + '" não tem as colunas esperadas');
+      await lerCsv(blobs.fat[j], FA.h, (f) => {
+        const l = String(f[fL]).trim(); if (!ligs.has(l)) return;
+        if (fSc >= 0 && f[fSc] && norm(f[fSc]) !== "liberada") { pendentes++; return; }
+        let o = fat.get(l);
+        if (!o) {
+          o = { s: 0, v: "", sl: f[fSl] || "", k: f[fCat] || "", b: f[fB] || "", a: f[fEnd] || "", e: f[fE] || "" }; fat.set(l, o);
+          if (fNome >= 0) { if (FA.ciclo === C && base.has(l)) nomeDif(base.get(l), f[fNome]); const r = rd.get(l); if (r) nomeDif(r, f[fNome]); }
+        }
+        o.s += num(f[fV]); const v = data(f[fVe]); if (v > o.v) o.v = v;
+      }, avanca("Lendo a fatura do ciclo " + FA.ciclo.slice(5) + "/" + FA.ciclo.slice(0, 4) + "..."));
+      feito += blobs.fat[j].size;
+    }
+    const fat = fats.get(C);
 
     /* 4) SDC (opcional) */
     const sdc = new Map(); let sdcData = "", mapaOk = false, sdcMotivo = "";
@@ -243,6 +292,41 @@
       if (fa) extra.set(o.l, { b: String(fa.b).trim(), a: String(fa.a).trim(), e: String(fa.e).trim() });
       if (o.cl && !clas.has(o.l)) clas.set(o.l, o.cl);
     }
+    /* 6) radar: visões por comportamento de pagamento, com débito vencido em aberto */
+    const R = radarMontar();
+    function radarMontar() {
+      const n = W.length; if (n < 2) return null;
+      const NM = W.map((m) => MESES[+m.slice(5) - 1]), m1 = n - 2, m2 = n - 1;
+      const V = n === 3 ? [
+        { id: "A", nome: "Pagou em " + NM[0] + " e não pagou em " + NM[1] + " nem em " + NM[2], prio: 1, t: (p) => p[0] && !p[1] && !p[2] },
+        { id: "B", nome: "Pagou em " + NM[0] + " e não pagou em " + NM[1], t: (p) => p[0] && !p[1] },
+        { id: "C", nome: "Pagou em " + NM[0] + " e " + NM[1] + " e não pagou em " + NM[2], t: (p) => p[0] && p[1] && !p[2] },
+        { id: "D", nome: "Pagou em " + NM[1] + " e não pagou em " + NM[2], t: (p) => p[1] && !p[2] },
+      ] : [{ id: "D", nome: "Pagou em " + NM[m1] + " e não pagou em " + NM[m2], t: (p) => p[m1] && !p[m2] }];
+      const rows = [];
+      for (const [l, o] of rd) {
+        const p = W.map((_, i) => !!(o.pm & (1 << i)));
+        if (!V.some((v) => v.t(p))) continue;
+        let aberto = 0, k = "";
+        const fr = REFS.map((c) => {
+          const fa = fats.get(c).get(l); if (fa && !k) k = String(fa.k).trim();
+          if (!fa) return [null, "", 0, 5];
+          const f = U.r2(fa.s), y = U.r2(Math.max(0, f - (o.pr[c] || 0))), v = fa.v;
+          const t = f <= U.TOL ? 4 : y <= U.TOL ? 3 : v < hoje ? 0 : v === hoje ? 1 : 2;
+          if (t === 0) aberto += y;
+          return [f, v, y, t];
+        });
+        const s0 = sdc.get(l), sd = s0 && s0.sd > 0 ? U.r2(s0.sd) : 0;
+        if (!(aberto > 0) && !(sd > 0)) continue; // sem débito vencido: saiu do radar
+        let b = 0; V.forEach((v, i) => { if (v.t(p)) b |= 1 << i; });
+        rows.push({ l, c: o.c, z: o.z, k: k || "SEM CATEGORIA", cl: o.cl, tt: o.tt ? 1 : 0, pm: o.pm, fr, sd, nc: sd > 0 ? Math.round(s0.nc) : 0,
+          dv: U.r2(Math.max(sd, aberto)), b });
+      }
+      rows.sort((a, b) => b.dv - a.dv);
+      return { meses: W, nomes: NM, refs: REFS.map((c) => c.slice(5) + "/" + c.slice(2, 4)), views: V.map((v) => ({ id: v.id, nome: v.nome, prio: v.prio || 0 })),
+        temSdc: !!S, pendentes, rows };
+    }
+
     const br = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
     const fimBase = new Date(Date.UTC(aB, mB, 0)).getUTCDate();
     const per = {
@@ -251,14 +335,23 @@
       corte: corte ? br(corte).slice(0, 5) : "", corteAno: br(corte),
       diaPos: corte ? br(new Date(Date.parse(corte + "T00:00:00Z") + 86400000).toISOString().slice(0, 10)).slice(0, 5) : "",
       sdcData: S ? sdcData : "", sdcDia: S ? sdcData.slice(0, 5) : "",
-      fontes: [aBase.it.nome, ...aDep.map((a) => a.it.nome), F.it.nome].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()),
+      fontes: [aBase.it.nome, ...aDep.map((a) => a.it.nome), ...fatArqs.map((x) => x.it.nome)].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()),
       semMesAtual: !aAtu, sdcMotivo,
       // datas dos arquivos (modificação), para o aviso "bases atualizadas hoje?"; diario = precisa ser de hoje
-      arqs: [{ tipo: "Arrecadação " + MESES[+id.arr[id.arr.length - 1].mes.slice(5) - 1], it: id.arr[id.arr.length - 1].it, diario: 1 },
-        { tipo: "Fatura " + p2(mC) + "/" + String(aC).slice(2), it: F.it, diario: 0 }].concat(S ? [{ tipo: "Saldo de contas", it: S.it, diario: 1 }] : [])
-        .map((a) => ({ tipo: a.tipo, nome: a.it.nome.split("/").pop(), diario: a.diario, mod: a.it.modificado ? dia(new Date(a.it.modificado)) : "" })),
+      // 3 bases do dia: arrecadação do mês, faturamento (prévia) do ciclo mais recente e saldo de contas
+      arqs: (() => {
+        const md = (it) => (it.modificado ? dia(new Date(it.modificado)) : "");
+        const aM = id.arr[id.arr.length - 1], cU = id.fat[id.fat.length - 1].ciclo, fU = id.fat.filter((x) => x.ciclo === cU);
+        const fMin = fU.map((x) => ({ n: x.it.nome.split("/").pop(), m: md(x.it) })).sort((a, b) => (a.m || "").localeCompare(b.m || ""));
+        return [
+          { tipo: "arr", rot: "Arrecadação " + AB[+aM.mes.slice(5) - 1], mes: aM.mes, nome: aM.it.nome.split("/").pop(), mod: md(aM.it), diario: 1 },
+          { tipo: "fat", rot: "Faturamento " + cU.slice(5) + "/" + cU.slice(2, 4), mes: cU, nome: fMin.map((x) => x.n).join(", "), mod: fMin[0].m, diario: 1 },
+          { tipo: "sdc", rot: "Saldo de contas", nome: S ? S.it.nome.split("/").pop() : "", mod: S ? md(S.it) : "", diario: 1 },
+        ];
+      })(),
     };
     const r = BE.agregar(linhas, { extra, clas, hoje: br(hoje), per, temSdc: !!S });
+    r.R = R;
     prog("Pronto.", 1);
     return r;
   }
@@ -268,7 +361,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb2"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb3"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };

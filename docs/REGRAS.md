@@ -20,3 +20,15 @@
 - Cluster de saldo vencido (limite superior incluído): 0 sem saldo; ≤100; ≤500; ≤1.000; ≤5.000; ≤20.000; >20.000.
 - Conferência SDC × 11/26 (só VENCIDA): sem saldo no SDC → "Sem saldo no SDC (conferir pagamento em 01/12)";
   SDC < saldo 11/26 − tolerância → "SDC menor que o saldo 11/26 (conferir)"; senão "Compatível".
+
+## Radar (v12)
+- Janela: os 3 últimos meses seguidos de arrecadação na pasta (M-2, M-1, M; M pode ser parcial). O detalhe do ciclo usa
+  B = mês mais antigo da janela e C = B + 1 (hoje: base outubro, fatura 11/26).
+- Pagou no mês = pagamento válido, na Superintendência Leste, com Data Crédito no mês (qualquer referência). Cada pagamento
+  conta só no arquivo do seu mês.
+- Em aberto = fatura de algum ciclo ≥ C vencida (vencimento < hoje) com saldo > R$ 0,50 (valor − pago da referência em
+  qualquer mês) OU Saldo de contas > 0. Sem débito vencido, o cliente sai do radar.
+- Visões (podem se sobrepor): A = pagou M-2, não M-1 nem M (mais prioritária); B = pagou M-2, não M-1;
+  C = pagou M-2 e M-1, não M; D = pagou M-1, não M. Com só 2 meses, só a D.
+- Débito vencido = maior entre Saldo de contas e soma das faturas vencidas em aberto. Grande = a partir de R$ 5.000.
+- Prévia de faturamento: arquivos do mesmo ciclo são somados; só linhas com Situacao Conta = LIBERADA.

@@ -45,14 +45,36 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .paviso.erro{color:#fff;background:#9a3412;border-radius:8px;padding:8px 12px}
 .paviso:empty{display:none}
 /* Aviso de atualização das bases (cores de estado da paleta: atenção = laranja, OK = verde) */
-.atual{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:600;border:1px solid}
+.atual{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:0 0 12px;padding:5px 12px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid}
 .atual[hidden]{display:none}
-.atual .dot{width:9px;height:9px;border-radius:50%;flex:none}
-.atual.ok{background:#dcfce7;color:#166534;border-color:#86efac}.atual.ok .dot{background:#16a34a}
-.atual.velho{background:#ffedd5;color:#9a3412;border-color:#f59e0b;animation:pisca 1.4s ease-in-out infinite}.atual.velho .dot{background:#E8710A}
+.atual .bk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.atual .bk i{width:9px;height:9px;border-radius:50%;flex:none;background:#16a34a}
+.atual .bk.v i{background:#E8710A;box-shadow:0 0 0 2px #fff}
+.atual .bk.v{text-decoration:underline dotted;text-underline-offset:3px}
+.atual.ok{background:#dcfce7;color:#166534;border-color:#86efac}
+.atual.velho{background:#ffedd5;color:#9a3412;border-color:#f59e0b;animation:pisca 1.4s ease-in-out infinite}
 .atual small{font-weight:400}
 @keyframes pisca{50%{background:#fdba74;border-color:#E8710A}}
 @media (prefers-reduced-motion:reduce){.atual.velho{animation:none}}
+/* Radar: visões por comportamento de pagamento */
+.radar{margin:0 0 26px}.radar[hidden]{display:none}
+.radar>h2,.sec{font-family:var(--display);font-size:18px;font-weight:700;color:var(--marinho);margin:0 0 2px}
+.sec{margin:6px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+.radar>.note{color:var(--muted);font-size:12px;margin:0 0 12px}
+.rcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rc{text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-top:4px solid var(--marinho);border-radius:10px;padding:12px 14px;cursor:pointer;min-width:0}
+.rc:hover{background:var(--tint)}.rc.prio{border-top-color:var(--laranja)}
+.rc .l{font-size:12px;font-weight:600;color:var(--azul-claro);line-height:1.3;min-height:32px}
+.rc .v{font-family:var(--display);font-weight:700;font-size:24px;margin:4px 0 0;font-variant-numeric:tabular-nums}
+.rc .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rv .rz{font-size:12px;color:var(--muted);margin:0 0 4px}.rv .rz b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rv select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:13px var(--body);color:var(--ink);background:#fff}
+.rv td small{display:block;color:var(--muted);font-size:11px;white-space:nowrap}
+.rv td.ven small{color:var(--laranja-texto);font-weight:600}
+.pmz{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-right:3px;background:#ffedd5;color:#9a3412;text-decoration:line-through}
+.pmz.on{background:#dcfce7;color:#166534;text-decoration:none}
+.tag.pr{background:var(--laranja-texto);color:#fff;margin:0 8px 0 0}
+@media (max-width:980px){.rcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pbar{flex-basis:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
 .pbar[hidden]{display:none}
 .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a5b8,#7ee0bc);border-radius:999px;transition:width .2s}
@@ -208,7 +230,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </head>
 <body>
 <div class="topo"><div class="in">
-<div class="atual" id="atual" role="status" hidden><span class="dot" aria-hidden="true"></span><span id="atualTxt"></span></div>
+<div class="atual" id="atual" role="status" hidden></div>
 <header>
   <div>
     <div class="eyebrow">Águas do Rio · Superintendência Leste</div>
@@ -243,6 +265,14 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <p class="obs">Use o Chrome ou o Edge no computador. Na primeira vez, marque "Permitir em todas as visitas" para a pasta abrir sozinha nas próximas. No Firefox ou no celular, use o modo alternativo.</p>
 </section>
 <main id="painel" hidden>
+
+<section class="radar" id="radar" aria-labelledby="rh" hidden>
+  <h2 id="rh">Radar: clientes que pararam de pagar</h2>
+  <div class="note" id="rnote"></div>
+  <div class="rcards" id="rcards"></div>
+  <div id="rviews"></div>
+</section>
+<h2 class="sec" id="detH">Detalhe da fatura <span data-p="ciclo">11/26</span> · clientes que pagaram em <span data-p="mesBase">outubro</span></h2>
 
 <section class="kpis" id="kpis" aria-label="Indicadores"></section>
 
@@ -340,6 +370,8 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
       <li>Mas pagou alguma coisa em <span data-p="mesAtual">novembro</span>, ou adiantou referência em <span data-p="mesBase">outubro</span>.</li></ol></div>
   </div>
   <table class="pt"><tbody>
+    <tr><th>Radar</th><td>Usa os 3 últimos meses de arrecadação da pasta (o mais recente pode ser parcial). <b>Pagou no mês</b> = pagamento válido com Data Crédito no mês, de qualquer referência (pagar em dezembro a fatura de novembro conta como "pagou em dezembro" e quita a referência de novembro). Entra na visão quem tem <b>débito vencido em aberto</b>: fatura de um ciclo da janela vencida e não paga (somando o pago daquela referência em qualquer mês) ou saldo no Saldo de contas. Quem regularizou tudo sai do radar. Um cliente pode aparecer em mais de uma visão. Débito vencido = o maior entre o Saldo de contas e as faturas vencidas em aberto.</td></tr>
+    <tr><th>Prévia de faturamento</th><td>Todos os arquivos "Fatura de ciclo MM-AAAA…" do mesmo ciclo são somados (ex.: grupos 401 a 421 e 65). Só contam as contas com situação <b>LIBERADA</b>; as que ainda estão em leitura ou em análise entram quando forem liberadas.</td></tr>
     <tr><th>Data de referência</th><td><span class="val" data-p="hoje">01/12/2026</span>Data de hoje. Fatura vencida é a que tem vencimento anterior a essa data.</td></tr>
     <tr><th>Pagamento válido</th><td>Situação Quitada, Quitada a maior ou Quitada a menor, com valor autenticado acima de zero. Duplicado, duplicidade, conta cancelada e estornado não contam.</td></tr>
     <tr><th>Adiantou referência</th><td>Pagou em <span data-p="mesBase">outubro</span> nota fiscal mensal com vencimento a partir de <span class="val" data-p="adiant">01/11/2026</span>. Esse cliente está em dia e não é prioridade alta.</td></tr>
@@ -356,10 +388,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=12"></script>
-<script src="assets/pasta-conectada.js?v=12"></script>
-<script src="assets/bases-excel.js?v=12"></script>
-<script src="assets/bases-brutas.js?v=12"></script>
+<script src="assets/xlsx_mini.js?v=13"></script>
+<script src="assets/pasta-conectada.js?v=13"></script>
+<script src="assets/bases-excel.js?v=13"></script>
+<script src="assets/bases-brutas.js?v=13"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -380,18 +412,25 @@ function aplicaPer(per,hoje,semSdc){
   avisoAtual();
 }
 /* Aviso no topo: as bases diárias (arrecadação do mês e saldo de contas) foram atualizadas hoje? */
+/* Aviso no topo: as 3 bases do dia (arrecadação do mês, faturamento e saldo de contas) são de hoje? */
+const ABM=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 function avisoAtual(){
   const el=$('atual'),A=(P&&P.arqs)||null;
   if(!A){el.hidden=true;return;}
   const h=new Date(),hj=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');
-  const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'?';
-  const velhos=A.filter(a=>a.diario&&a.mod!==hj);
-  if(!A.some(a=>a.tipo==='Saldo de contas'))velhos.push({tipo:'Saldo de contas',mod:''});
-  const lista=A.map(a=>a.tipo+' '+br(a.mod)).join(' · ');
-  el.className='atual '+(velhos.length?'velho':'ok');
-  $('atualTxt').innerHTML=velhos.length
-    ?(INDEP?'Arquivo independente com bases desatualizadas: ':'Atualize as bases: ')+velhos.map(a=>esc(a.tipo)+(a.mod?' é de '+br(a.mod):' não encontrado')).join('; ')+'. <small>'+(INDEP?'Peça uma versão nova a quem gerou. ':'Coloque os arquivos de hoje na pasta e clique em 🔄 Atualizar. ')+'('+esc(lista)+')</small>'
-    :'Bases atualizadas hoje ('+br(hj)+'). <small>'+esc(lista)+'</small>';
+  const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';
+  const L=A.map(a=>{
+    const rot=a.rot||a.tipo;let ok=!a.diario||a.mod===hj,txt=rot+' '+(br(a.mod)||'—'),dica=(a.nome||rot)+(a.mod?' · modificado em '+br(a.mod):'');
+    if(a.tipo==='arr'&&a.mes&&a.mes<hj.slice(0,7)){ok=false;txt='Arrecadação '+ABM[h.getMonth()]+': falta';dica='Não achei a arrecadação de '+ABM[h.getMonth()]+' (a mais recente é '+rot+', de '+br(a.mod)+')';}
+    if(a.tipo==='sdc'&&!a.nome){ok=false;txt='Saldo de contas: falta';dica='Arquivo "Saldo de contas - Vencido.xlsx" não encontrado';}
+    return {ok,txt,dica};
+  });
+  if(!A.some(a=>a.tipo==='sdc'||a.tipo==='Saldo de contas'))L.push({ok:false,txt:'Saldo de contas: falta',dica:'Arquivo não encontrado'});
+  const velho=L.some(x=>!x.ok);
+  el.className='atual '+(velho?'velho':'ok');
+  el.title=velho?(INDEP?'Arquivo independente com bases desatualizadas: peça uma versão nova a quem gerou.':'Coloque os arquivos de hoje na pasta e clique em 🔄 Atualizar.'):'Todas as bases são de hoje.';
+  el.innerHTML='<span>'+(velho?'Atualize as bases:':'Bases de hoje ✓')+'</span>'+L.map(x=>`<span class="bk${x.ok?'':' v'}" title="${esc(x.dica)}"><i aria-hidden="true"></i>${esc(x.txt)}</span>`).join('')
+    +(velho?'<small>'+(INDEP?'arquivo independente: peça uma versão nova':'coloque os arquivos de hoje na pasta e clique em 🔄 Atualizar')+'</small>':'');
   el.hidden=false;
 }
 const brl0=v=>'R$ '+nf.format(Math.round(v));
@@ -549,6 +588,63 @@ document.getElementById('xTop').hidden=false;document.getElementById('xLista').h
 
 /* ---------- Dados vindos da pasta conectada (nada de cliente fica no site) ---------- */
 let ULTIMO=null; // últimos dados aplicados (usados para gerar o HTML independente)
+/* ---------- Radar: visões por comportamento de pagamento (dados em resumo.R) ---------- */
+let RD=null;const RS={};
+const RST=['Vencida','Vence hoje','A vencer','Paga','Zerada','Sem fatura'];
+function usarRadar(R){
+  RD=R&&R.rows?R:null; const sec=$('radar');
+  if(!RD){sec.hidden=true;$('detH').hidden=true;return;}
+  sec.hidden=false;$('detH').hidden=false;
+  const ab=m=>ABM[+m.slice(5)-1];
+  $('rnote').textContent='Pagantes da Superintendência Leste em '+RD.nomes.join(', ')+'. Entra quem tem débito vencido em aberto: fatura '+RD.refs.join(' ou ')+' vencida e não paga'+(RD.temSdc?', ou saldo no Saldo de contas':'')+'. Quem regularizou tudo sai do radar. Um cliente pode estar em mais de uma visão.';
+  RD.views.forEach((v,i)=>{const L=RD.rows.filter(r=>r.b&(1<<i));RS[i]={L,q:'',z:'',page:0,
+    dv:L.reduce((a,r)=>a+r.dv,0),nRef:L.filter(r=>r.fr.some(f=>f[3]===0)).length,gr:L.filter(r=>r.dv>=5000).length};});
+  $('rcards').innerHTML=RD.views.map((v,i)=>`<button type="button" class="rc${v.prio?' prio':''}" data-rv="${i}"><div class="l">${esc(v.nome)}</div><div class="v">${nf.format(RS[i].L.length)}</div><div class="s">${mi(RS[i].dv)} vencido</div></button>`).join('');
+  $('rcards').style.gridTemplateColumns=RD.views.length<4?'repeat('+RD.views.length+',minmax(0,1fr))':'';
+  $('rviews').innerHTML=RD.views.map((v,i)=>{
+    const st=RS[i],zs=[...new Set(st.L.map(r=>r.z))].sort();
+    const zl=zs.map(z=>{const Z=st.L.filter(r=>r.z===z);return `${esc(z)} <b>${nf.format(Z.length)}</b> · ${mi(Z.reduce((a,r)=>a+r.dv,0))}`;}).join(' &nbsp;|&nbsp; ');
+    return `<details class="card full accs rv" id="rv${i}"><summary><div class="sh"><h2>${v.prio?'<span class="tag pr">MAIS PRIORITÁRIO</span>':''}${esc(v.nome)}</h2><div class="ss">${nf.format(st.L.length)} clientes · ${mi(st.dv)} de débito vencido · ${nf.format(st.nRef)} com fatura vencida · ${nf.format(st.gr)} acima de R$ 5 mil</div></div></summary>
+<div class="rz">${zl||'—'}</div>
+<div class="tools"><input type="search" data-rq="${i}" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação"><select data-rzs="${i}" aria-label="Zona"><option value="">Todas as zonas</option>${zs.map(z=>`<option>${esc(z)}</option>`).join('')}</select><span class="sp"></span><button class="xbtn" data-rx="${i}">Exportar em Excel</button></div>
+<div class="tw"><table><thead><tr><th>#</th><th>Cliente</th><th>Nº ligação</th><th>Zona</th><th>Pagou</th>${RD.refs.map(r=>`<th class="num">Fatura ${esc(r)}</th>`).join('')}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
+<div class="more"><span id="rvc${i}"></span><div class="pg"><button class="btn sec" data-rpg="${i}" data-d="-1">Anterior</button><button class="btn" data-rpg="${i}" data-d="1">Próxima</button></div></div>
+<div class="msg" id="rvm${i}" role="status"></div></details>`;}).join('');
+  RD.views.forEach((v,i)=>drawRadar(i));
+}
+function radarLista(i){const st=RS[i],q=st.q;return st.L.filter(r=>(!st.z||r.z===st.z)&&(!q||(r.c+' '+r.l).toLowerCase().includes(q)));}
+function drawRadar(i){
+  const st=RS[i],L=radarLista(i),pages=Math.max(1,Math.ceil(L.length/PS));if(st.page>=pages)st.page=pages-1;
+  const a=st.page*PS,ab=m=>ABM[+m.slice(5)-1];
+  const fcel=f=>f[0]===null?'<td class="num" style="color:var(--muted)">—<small>sem fatura</small></td>'
+    :`<td class="num${f[3]===0?' ven':''}">${brl(f[0])}<small>${f[3]===0?'vencida · aberto '+brl(f[2]):RST[f[3]]}${f[1]?' · '+fd(f[1]).slice(0,5):''}</small></td>`;
+  $('rvb'+i).innerHTML=L.slice(a,a+PS).map((r,j)=>`<tr><td class="num" style="color:var(--muted)">${a+j+1}</td><td class="cli"><b>${esc(r.c)}</b>${r.dv>=5000?'<span class="tag">GRANDE</span>':''}${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}<small style="display:block;color:var(--muted);font-size:11px">${esc(r.k)}</small></td><td>${esc(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td style="white-space:nowrap">${RD.meses.map((m,k)=>`<span class="pmz${r.pm&(1<<k)?' on':''}" title="${r.pm&(1<<k)?'Pagou':'Não pagou'} em ${ab(m)}">${ab(m)}</span>`).join('')}</td>${r.fr.map(fcel).join('')}<td class="num">${RD.temSdc?brl(r.sd)+(r.nc?`<small>${r.nc} conta${r.nc>1?'s':''}</small>`:''):'—'}</td><td class="num"><b>${brl(r.dv)}</b></td></tr>`).join('')
+    ||`<tr><td colspan="${7+RD.refs.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente encontrado.</td></tr>`;
+  $('rvc'+i).textContent=L.length?('Clientes '+nf.format(a+1)+' a '+nf.format(Math.min(a+PS,L.length))+' de '+nf.format(L.length)):'0 clientes';
+  document.querySelector(`[data-rpg="${i}"][data-d="-1"]`).disabled=st.page===0;document.querySelector(`[data-rpg="${i}"][data-d="1"]`).disabled=st.page>=pages-1;
+}
+function exportRadar(i){
+  const v=RD.views[i],st=RS[i],L=radarLista(i),ab=m=>ABM[+m.slice(5)-1],m=$('rvm'+i);
+  try{
+    const header=['#','Nº Ligação','Cliente','Zona','Categoria','Classificação',...RD.meses.map(x=>'Pagou em '+ab(x))];
+    RD.refs.forEach(r=>header.push('Fatura '+r+' (R$)','Em aberto '+r+' (R$)','Vencimento '+r,'Situação '+r));
+    header.push('Saldo de contas (R$)','Contas vencidas (qtd)','Débito vencido (R$)','Possível troca de titular');
+    const money=[];RD.refs.forEach((r,k)=>money.push(6+RD.meses.length+k*4,7+RD.meses.length+k*4));const b=6+RD.meses.length+RD.refs.length*4;money.push(b,b+2);
+    const rows=L.map((r,j)=>{const x=[j+1,Number(r.l),r.c,r.z,r.k,r.cl,...RD.meses.map((_,k)=>r.pm&(1<<k)?'Sim':'Não')];
+      r.fr.forEach(f=>x.push(f[0],f[0]===null?null:f[2],f[1]?new Date(f[1]+'T12:00:00'):null,RST[f[3]]));
+      x.push(RD.temSdc?r.sd:null,r.nc||null,r.dv,r.tt?'Sim':'');return x;});
+    const widths=header.map((h,k)=>k===2?40:k===1?12:k<6?18:14);
+    const nome='radar_'+slug(v.nome)+(st.z?'_'+slug(st.z):'')+'.xlsx';
+    baixar(makeXlsx([{name:'Visão '+v.id,header,rows,widths,money}]),nome);m.textContent='Arquivo gerado: '+nome;
+  }catch(e){m.textContent='Não foi possível exportar agora. Tente novamente.';}
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-rv]');if(c){const d=$('rv'+c.dataset.rv);d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  const p=e.target.closest('[data-rpg]');if(p){const i=+p.dataset.rpg;RS[i].page+=+p.dataset.d;drawRadar(i);return;}
+  const x=e.target.closest('[data-rx]');if(x)exportRadar(+x.dataset.rx);
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.rq!=null){const i=+t.dataset.rq;RS[i].q=t.value.trim().toLowerCase();RS[i].page=0;drawRadar(i);}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rzs!=null){const i=+t.dataset.rzs;RS[i].z=t.value;RS[i].page=0;drawRadar(i);}});
 function aplicar(resumo,data,sdc){
   ULTIMO={resumo,data,sdc};
   D=resumo.D; SD=resumo.SD; FXN=SD.fx.map(f=>f.n);
@@ -559,6 +655,7 @@ function aplicar(resumo,data,sdc){
   document.querySelectorAll('.chip[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));
   ['msgTop','msgSd','msgLista'].forEach(id=>document.getElementById(id).textContent='');
   renderResumo();
+  usarRadar(resumo.R);
   document.getElementById('vazio').hidden=true; document.getElementById('painel').hidden=false;
   if(Array.isArray(sdc))usarSdc(sdc); else {ERRO('sdlb',8,'Não encontrei o sdc.json na pasta.');document.getElementById('sdlcount').textContent='Sem o arquivo sdc.json';}
   if(Array.isArray(data))usarData(data); else {ERRO('tb',9,'Não encontrei o data.json na pasta.');ERRO('sitb',9,'Não encontrei o data.json na pasta.');document.getElementById('lb').innerHTML='';}
@@ -592,7 +689,7 @@ async function processa(r){
     // 1º: as bases de origem (arrecadação mensal + fatura de ciclo + SDC opcional)
     const mb=await doBrutas(r);
     if(mb){
-      aplicar({D:mb.D,SD:mb.SD},mb.DATA,mb.DATA2);conectado(r,mb.D.per.fontes||[]);
+      aplicar({D:mb.D,SD:mb.SD,R:mb.R||null},mb.DATA,mb.DATA2);conectado(r,mb.D.per.fontes||[]);
       if(mb.D.per.semMesAtual)aviso('Atenção: não encontrei a arrecadação de '+mb.D.per.mesAtual+' na pasta. Sem ela, ninguém aparece como "pagou em '+mb.D.per.abAtual+'".',true);
       else if(mb.SD.sem){
         const xl=r.arquivos.filter(a=>/\.xls[xmb]?$/i.test(a.nome)).map(a=>a.nome);
