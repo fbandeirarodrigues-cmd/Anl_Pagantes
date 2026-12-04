@@ -356,10 +356,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js"></script>
-<script src="assets/pasta-conectada.js"></script>
-<script src="assets/bases-excel.js"></script>
-<script src="assets/bases-brutas.js"></script>
+<script src="assets/xlsx_mini.js?v=12"></script>
+<script src="assets/pasta-conectada.js?v=12"></script>
+<script src="assets/bases-excel.js?v=12"></script>
+<script src="assets/bases-brutas.js?v=12"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -594,7 +594,11 @@ async function processa(r){
     if(mb){
       aplicar({D:mb.D,SD:mb.SD},mb.DATA,mb.DATA2);conectado(r,mb.D.per.fontes||[]);
       if(mb.D.per.semMesAtual)aviso('Atenção: não encontrei a arrecadação de '+mb.D.per.mesAtual+' na pasta. Sem ela, ninguém aparece como "pagou em '+mb.D.per.abAtual+'".',true);
-      else if(mb.SD.sem)aviso('Sem a base SDC na pasta: as partes de saldo vencido total ficam escondidas. Coloque o arquivo SDC_AA.MM.DD_vencido.xlsx em uma das pastas para vê-las.');
+      else if(mb.SD.sem){
+        const xl=r.arquivos.filter(a=>/\.xls[xmb]?$/i.test(a.nome)).map(a=>a.nome);
+        aviso('Saldo de contas não encontrado: as partes de saldo vencido total ficam escondidas. Coloque o "Saldo de contas - Vencido.xlsx" dentro da pasta "SDC - Att".'
+          +(mb.D.per.sdcMotivo?' Motivo: '+mb.D.per.sdcMotivo+'.':'')+' Planilhas vistas na pasta: '+(xl.length?xl.join(', '):'nenhuma')+'.');
+      }
       return;
     }
     // 2º: o Excel do acompanhamento (o que tiver "acompanhamento" no nome; senão o maior .xlsx)
@@ -648,11 +652,12 @@ async function gerarIndep(){
     const agora=new Date();
     const dados=JSON.stringify({resumo:ULTIMO.resumo,data:ULTIMO.data,sdc:ULTIMO.sdc,origem:ULTIMO.origem||'',gerado:agora.toISOString()}).replace(/</g,'\\u003c');
     let out=html;
-    const troca=(a,b)=>{if(out.indexOf(a)<0)throw new Error('página do site em formato inesperado');out=out.replace(a,()=>b);};
-    troca('<script src="assets/xlsx_mini.js"><\/script>','<script>\n'+xm.replace(/<\/(script)/gi,'<\\/$1')+'\n<\/script>');
-    troca('<script src="assets/pasta-conectada.js"><\/script>\n','');
-    troca('<script src="assets/bases-brutas.js"><\/script>\n','');
-    troca('<script src="assets/bases-excel.js"><\/script>','<script>window.__PAINEL_INDEP__='+dados+';<\/script>');
+    const tag=(f,nl)=>new RegExp('<script src="assets/'+f+'\\.js(\\?v=\\d+)?"><\\/script>'+(nl?'\\n':''));
+    const troca=(a,b)=>{if(!a.test(out))throw new Error('página do site em formato inesperado');out=out.replace(a,()=>b);};
+    troca(tag('xlsx_mini'),'<script>\n'+xm.replace(/<\/(script)/gi,'<\\/$1')+'\n<\/script>');
+    troca(tag('pasta-conectada',1),'');
+    troca(tag('bases-brutas',1),'');
+    troca(tag('bases-excel'),'<script>window.__PAINEL_INDEP__='+dados+';<\/script>');
     const dia=agora.toISOString().slice(0,10),nome='Painel_Cobranca_Fatura_'+P.cicloArq+'_independente_'+dia+'.html';
     const blob=new Blob([out],{type:'text/html;charset=utf-8'});
     baixar(blob,nome);

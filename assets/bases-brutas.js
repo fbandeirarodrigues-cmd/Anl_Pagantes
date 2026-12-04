@@ -148,7 +148,7 @@
 
     const hojeD = op.hoje || new Date(), hoje = hojeD.getFullYear() + "-" + p2(hojeD.getMonth() + 1) + "-" + p2(hojeD.getDate());
     const mC = +C.slice(5), aC = +C.slice(0, 4), mB = +B.slice(5), aB = +B.slice(0, 4), refC = p2(mC) + "/" + aC, ini = C + "-01";
-    const blobs = { base: await arquivo(aBase.it), dep: await Promise.all(aDep.map((x) => arquivo(x.it))), fat: await arquivo(F.it), sdc: S ? await arquivo(S.it) : null };
+    const blobs = { base: await arquivo(aBase.it), dep: await Promise.all(aDep.map((x) => arquivo(x.it))), fat: await arquivo(F.it), sdc: S ? await Promise.resolve().then(() => arquivo(S.it)).catch(() => null) : null };
     const total = blobs.base.size + blobs.dep.reduce((a, b) => a + b.size, 0) + blobs.fat.size + (blobs.sdc ? blobs.sdc.size : 0) || 1;
     let feito = 0; const avanca = (t) => (l) => prog(t, Math.min(0.99, (feito + l) / total));
 
@@ -202,8 +202,9 @@
     feito += blobs.fat.size;
 
     /* 4) SDC (opcional) */
-    const sdc = new Map(); let sdcData = "", mapaOk = false;
-    if (S) {
+    const sdc = new Map(); let sdcData = "", mapaOk = false, sdcMotivo = "";
+    if (S && !blobs.sdc) { sdcMotivo = 'não consegui abrir "' + S.it.nome + '" (veja se o OneDrive já baixou o arquivo e se ele não está aberto no Excel)'; S = null; }
+    if (S) try {
       const pega = (o, l) => { const L = String(l).trim(); if (ligs.has(L)) sdc.set(L, o); };
       if (S.tipo === "xlsx") {
         const ent = await BE.zipEntradas(blobs.sdc), abas = await BE.caminhosAbas(blobs.sdc, ent), sst = await BE.lerShared(blobs.sdc, ent);
@@ -219,8 +220,8 @@
         const h = S.h.cab, sL = col(h, "NUM_LIGACAO"), sS = col(h, "Saldo_total"), sN = col(h, "Contas_por_cliente"), sM = col(h, "SumVALOR_MULTA"), sJ = col(h, "SumVALOR_JUROS");
         await lerCsv(blobs.sdc, S.h, (f) => pega({ sd: num(f[sS]), nc: sN >= 0 ? num(f[sN]) : 0, mu: sM >= 0 ? num(f[sM]) : 0, ju: sJ >= 0 ? num(f[sJ]) : 0 }, f[sL]), avanca("Lendo o SDC..."));
       }
-      if (!sdc.size && !mapaOk) S = null; // arquivo com "SDC" no nome, mas sem as colunas esperadas
-    }
+      if (!sdc.size && !mapaOk) { sdcMotivo = '"' + S.it.nome + '" não tem as colunas NUM_LIGACAO e Saldo_total'; S = null; }
+    } catch (e) { sdcMotivo = 'erro ao ler "' + S.it.nome + '": ' + (e && e.message || e); S = null; sdc.clear(); }
     if (S) {
       const nm = S.it.nome.split("/").pop(), d = /(\d{2})\.(\d{2})\.(\d{2})/.exec(nm);
       sdcData = d ? d[3] + "/" + d[2] + "/20" + d[1] : S.it.modificado ? new Date(S.it.modificado).toLocaleDateString("pt-BR") : "";
@@ -251,7 +252,7 @@
       diaPos: corte ? br(new Date(Date.parse(corte + "T00:00:00Z") + 86400000).toISOString().slice(0, 10)).slice(0, 5) : "",
       sdcData: S ? sdcData : "", sdcDia: S ? sdcData.slice(0, 5) : "",
       fontes: [aBase.it.nome, ...aDep.map((a) => a.it.nome), F.it.nome].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()),
-      semMesAtual: !aAtu,
+      semMesAtual: !aAtu, sdcMotivo,
       // datas dos arquivos (modificação), para o aviso "bases atualizadas hoje?"; diario = precisa ser de hoje
       arqs: [{ tipo: "Arrecadação " + MESES[+id.arr[id.arr.length - 1].mes.slice(5) - 1], it: id.arr[id.arr.length - 1].it, diario: 1 },
         { tipo: "Fatura " + p2(mC) + "/" + String(aC).slice(2), it: F.it, diario: 0 }].concat(S ? [{ tipo: "Saldo de contas", it: S.it, diario: 1 }] : [])

@@ -20,8 +20,8 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
 - Seções em acordeão (`details.accs`) fechadas por padrão, com título + resumo de uma linha.
 - Excel do painel: `assets/xlsx_mini.js` + download direto (sem CDN).
 - HTML independente (`gerarIndep`): busca `index.html` + `assets/xlsx_mini.js` do site, embute o xlsx_mini e os dados em
-  `window.__PAINEL_INDEP__` no lugar das tags de pasta-conectada.js, bases-excel.js e bases-brutas.js (as 4 tags `<script src=...>`
-  precisam continuar com esse texto exato). Com `__PAINEL_INDEP__` a página abre direto, sem botões de pasta.
+  `window.__PAINEL_INDEP__` no lugar das tags de pasta-conectada.js, bases-excel.js e bases-brutas.js (as 4 tags `<script src="assets/X.js?v=N">`,
+  achadas por regex; ao mudar um asset, subir o `?v=` das 4 para o navegador não usar o cache). Com `__PAINEL_INDEP__` a página abre direto, sem botões de pasta.
   Dentro do `<script>` principal, escrever `<\/script>` (nunca `</script>` literal).
 
 ## Excel (src/excel)
