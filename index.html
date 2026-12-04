@@ -418,10 +418,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=19"></script>
-<script src="assets/pasta-conectada.js?v=19"></script>
-<script src="assets/bases-excel.js?v=19"></script>
-<script src="assets/bases-brutas.js?v=19"></script>
+<script src="assets/xlsx_mini.js?v=20"></script>
+<script src="assets/pasta-conectada.js?v=20"></script>
+<script src="assets/bases-excel.js?v=20"></script>
+<script src="assets/bases-brutas.js?v=20"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -629,7 +629,7 @@ function usarRadar(R){
   sec.hidden=false;$('detH').hidden=false;
   const ab=m=>ABM[+m.slice(5)-1];
   $('rnote').textContent='Pagantes da Superintendência Leste em '+RD.nomes.join(', ')+'. Entra quem tem débito vencido em aberto: fatura '+RD.refs.join(' ou ')+' vencida e não paga'+(RD.temSdc?', ou saldo no Saldo de contas':'')+'. Quem regularizou tudo sai do radar. Um cliente pode estar em mais de uma visão.';
-  RD.views.forEach((v,i)=>{const L=RD.rows.filter(r=>r.b&(1<<i));RS[i]={L,q:'',z:'',page:0,
+  RD.views.forEach((v,i)=>{const L=RD.rows.filter(r=>r.b&(1<<i));RS[i]={L,q:'',z:'',k:'',page:0,
     dv:L.reduce((a,r)=>a+r.dv,0),nRef:L.filter(r=>r.fr.some(f=>f[3]===0)).length,gr:L.filter(r=>r.dv>=5000).length};});
   // % sobre quem pagou no mês de partida da visão; detalhe = o que a análise mostra
   const Rc=RD.rec,ab0=RD.meses.map(m=>ABM[+m.slice(5)-1]);
@@ -638,11 +638,11 @@ function usarRadar(R){
   $('rcards').innerHTML=RD.views.map((v,i)=>{const b=base(v);return `<button type="button" class="rc${v.prio?' prio':''}" data-rv="${i}"><div class="l">${esc(v.nome)}</div>${cardV(RS[i].L.length,RS[i].dv)}<div class="s">${b&&b[0]?pct(RS[i].L.length,b[0])+' '+b[1]:'&nbsp;'}</div><div class="d">${esc(det[v.id])}</div></button>`;}).join('');
   $('rcards').style.gridTemplateColumns=RD.views.length<4?'repeat('+RD.views.length+',minmax(0,1fr))':'';
   $('rviews').innerHTML=RD.views.map((v,i)=>{
-    const st=RS[i],zs=[...new Set(st.L.map(r=>r.z))].sort();
+    const st=RS[i],zs=[...new Set(st.L.map(r=>r.z))].sort(),ks=[...new Set(st.L.map(r=>r.k))].sort();
     const zl=zs.map(z=>{const Z=st.L.filter(r=>r.z===z);return `${esc(z)} <b>${nf.format(Z.length)}</b> · ${mi(Z.reduce((a,r)=>a+r.dv,0))}`;}).join(' &nbsp;|&nbsp; ');
     return `<details class="card full accs rv" id="rv${i}"><summary><div class="sh"><h2>${v.prio?'<span class="tag pr">MAIS PRIORITÁRIO</span>':''}${esc(v.nome)}</h2><div class="ss">${nf.format(st.L.length)} clientes · ${mi(st.dv)} de débito vencido · ${nf.format(st.nRef)} com fatura vencida · ${nf.format(st.gr)} acima de R$ 5 mil</div></div></summary>
 <div class="rz">${zl||'—'}</div>
-<div class="tools"><input type="search" data-rq="${i}" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação"><select data-rzs="${i}" aria-label="Zona"><option value="">Todas as zonas</option>${zs.map(z=>`<option>${esc(z)}</option>`).join('')}</select><span class="sp"></span><button class="xbtn" data-rx="${i}">Exportar em Excel</button></div>
+<div class="tools"><input type="search" data-rq="${i}" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação"><select data-rzs="${i}" aria-label="Zona"><option value="">Todas as zonas</option>${zs.map(z=>`<option>${esc(z)}</option>`).join('')}</select><select data-rks="${i}" aria-label="Categoria"><option value="">Todas as categorias</option>${ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${nf.format(st.L.filter(r=>r.k===k).length)})</option>`).join('')}</select><span class="sp"></span><button class="xbtn" data-rx="${i}">Exportar em Excel</button></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Cliente</th><th>Nº ligação</th><th>Zona</th><th>Pagou</th>${RD.refs.map(r=>`<th class="num">Fatura ${esc(r)}</th>`).join('')}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
 <div class="more"><span id="rvc${i}"></span></div>
 <div class="msg" id="rvm${i}" role="status"></div></details>`;}).join('');
@@ -703,7 +703,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='dlgRecX'||e.target.id==='dlgRec')$('dlgRec').close();
   if(e.target.closest('#dlgRecXl'))exportRec();
 });
-function radarLista(i){const st=RS[i],q=st.q;return st.L.filter(r=>(!st.z||r.z===st.z)&&(!q||(r.c+' '+r.l).toLowerCase().includes(q))).sort((a,b)=>(b.ft||0)-(a.ft||0)||b.dv-a.dv);}
+function radarLista(i){const st=RS[i],q=st.q;return st.L.filter(r=>(!st.z||r.z===st.z)&&(!st.k||r.k===st.k)&&(!q||(r.c+' '+r.l).toLowerCase().includes(q))).sort((a,b)=>(b.ft||0)-(a.ft||0)||b.dv-a.dv);}
 function drawRadar(i){
   const st=RS[i],L=radarLista(i),a=0,ab=m=>ABM[+m.slice(5)-1],TOP=10;
   const fcel=f=>f[0]===null?'<td class="num" style="color:var(--muted)">—<small>sem fatura</small></td>'
@@ -723,7 +723,7 @@ function exportRadar(i){
       r.fr.forEach(f=>x.push(f[0],f[0]===null?null:f[2],f[1]?new Date(f[1]+'T12:00:00'):null,RST[f[3]]));
       x.push(RD.temSdc?r.sd:null,r.nc||null,r.dv,r.tt?'Sim':'');return x;});
     const widths=header.map((h,k)=>k===2?40:k===1?12:k<6?18:14);
-    const nome='radar_'+slug(v.nome)+(st.z?'_'+slug(st.z):'')+'.xlsx';
+    const nome='radar_'+slug(v.nome)+(st.z?'_'+slug(st.z):'')+(st.k?'_'+slug(st.k):'')+'.xlsx';
     baixar(makeXlsx([{name:'Visão '+v.id,header,rows,widths,money}]),nome);m.textContent='Arquivo gerado: '+nome;
   }catch(e){m.textContent='Não foi possível exportar agora. Tente novamente.';}
 }
@@ -733,7 +733,8 @@ document.addEventListener('click',e=>{
   const x=e.target.closest('[data-rx]');if(x)exportRadar(+x.dataset.rx);
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.rq!=null){const i=+t.dataset.rq;RS[i].q=t.value.trim().toLowerCase();RS[i].page=0;drawRadar(i);}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rzs!=null){const i=+t.dataset.rzs;RS[i].z=t.value;RS[i].page=0;drawRadar(i);}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rzs!=null){const i=+t.dataset.rzs;RS[i].z=t.value;RS[i].page=0;drawRadar(i);}
+  if(t.dataset.rks!=null){const i=+t.dataset.rks;RS[i].k=t.value;RS[i].page=0;drawRadar(i);}});
 function aplicar(resumo,data,sdc){
   ULTIMO={resumo,data,sdc};
   D=resumo.D; SD=resumo.SD; FXN=SD.fx.map(f=>f.n);

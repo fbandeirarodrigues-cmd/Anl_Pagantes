@@ -38,3 +38,4 @@
 - v16 – Popup dos recuperados: "Faturas em aberto" mostra só as faturas da base de faturamento (vencidas e não pagas);
   o restante fica no saldo e na nova coluna "Contas vencidas" (Contas_por_cliente do Saldo de contas). CONFERIR BAIXA
   junto do saldo.
+- v17 – Filtro de categoria em todas as sanfonas do radar (com a contagem de clientes por categoria); vale para o Top 10 e a exportação.
