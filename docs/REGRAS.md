@@ -40,3 +40,8 @@
 - Popup dos recuperados: faturas pagas = notas fiscais distintas (Nº Nota ≠ 0: NF mensal e avulsa) de referências
   anteriores pagas no mês; parcelas (nota 0) entram no valor recuperado, mas não na contagem.
 - Data de corte ("pagamentos até"): maior Data Crédito até hoje; créditos com data futura contam como pagos, mas não movem a data.
+- Falta pagar (quem pagou parte): referências da janela vencidas e em aberto (valor − pago da referência) e "outras contas"
+  = Saldo de contas − essas referências (o Saldo de contas não informa a referência). CONFERIR BAIXA = saldo de contas
+  igual ao valor pago no mês (±R$ 1): provável pagamento ainda sem baixa no Saldo de contas.
+- Cards: Quantidade | R$; % (radar: sobre quem pagou no mês de partida da visão; recuperação: sobre quem não pagou em M-1);
+  detalhe do que a análise mostra.

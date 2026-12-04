@@ -31,3 +31,7 @@
 - v14 – Popup dos recuperados (clique nos cards de recuperação): Top 10 por valor recuperado, seletor Recuperaram /
   Pagaram parte / Todos e download da base (matrícula, nome, cidade, categoria, faturas pagas por NF, valor recuperado,
   saldo de contas). Data "pagamentos até" não passa de hoje (o arquivo traz créditos com data futura).
+- v15 – Cards no padrão Quantidade | R$, % e detalhe da análise (radar e recuperação); card "Pagaram parte"
+  (quitação parcial) no lugar de "Valor recuperado" e total recuperado embaixo; popup e Excel mostram o que falta pagar
+  (referências da janela vencidas em aberto + outras contas do Saldo de contas) e marcam CONFERIR BAIXA quando o saldo
+  é igual ao valor pago.

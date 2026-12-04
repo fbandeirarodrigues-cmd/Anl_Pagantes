@@ -65,8 +65,10 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rc{text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-top:4px solid var(--marinho);border-radius:10px;padding:12px 14px;cursor:pointer;min-width:0}
 .rc:hover{background:var(--tint)}.rc.prio{border-top-color:var(--laranja)}
 .rc .l{font-size:12px;font-weight:600;color:var(--azul-claro);line-height:1.3;min-height:32px}
-.rc .v{font-family:var(--display);font-weight:700;font-size:24px;margin:4px 0 0;font-variant-numeric:tabular-nums}
-.rc .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rc .v,.rec .tt .v{font-family:var(--display);font-weight:700;font-size:22px;margin:4px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc .v .sep,.rec .tt .v .sep{color:var(--line);font-weight:400;margin:0 6px}
+.rc .s,.rec .tt .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rc .d,.rec .tt .d{font-size:12px;font-weight:600;color:var(--ink);margin-top:2px}
 .rv .rz{font-size:12px;color:var(--muted);margin:0 0 4px}.rv .rz b{color:var(--ink);font-variant-numeric:tabular-nums}
 .rv select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:13px var(--body);color:var(--ink);background:#fff}
 .rv td small{display:block;color:var(--muted);font-size:11px;white-space:nowrap}
@@ -81,8 +83,8 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rec .tt{border:1px solid var(--line);border-left:4px solid #16a34a;border-radius:8px;padding:8px 12px}
 .rec .tt.v{border-left-color:var(--marinho)}
 .rec .tt .l{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--azul-claro)}
-.rec .tt .v{font-family:var(--display);font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
-.rec .tt .s{font-size:12px;color:var(--muted)}
+.rec .tt.p{border-left-color:#16a5b8}
+.rec .tot{font-size:12px;color:var(--muted)}.rec .tot b{color:var(--ink);font-variant-numeric:tabular-nums}
 .rec svg{width:100%;height:auto;display:block;overflow:visible}
 .rec svg text{font:12px var(--body);fill:var(--ink)}.rec svg text.b{font-weight:700}.rec svg text.m{fill:var(--muted);font-size:11px}
 .rec svg .lk{opacity:.3;transition:opacity .15s}.rec svg .lk:hover{opacity:.55}
@@ -297,7 +299,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <div id="rviews"></div>
   <dialog class="dlg" id="dlgRec" aria-labelledby="dlgRecH"><div class="dh"><div><h2 id="dlgRecH">Clientes recuperados</h2><div class="note" id="dlgRecN"></div></div><button type="button" class="x" id="dlgRecX" aria-label="Fechar">×</button></div>
   <div class="db"><div class="tools"><button type="button" class="chip" data-rg="0">Recuperaram</button><button type="button" class="chip" data-rg="1">Pagaram parte</button><button type="button" class="chip" data-rg="2">Todos</button><span class="sp"></span><button type="button" class="xbtn" id="dlgRecXl">Baixar base de clientes (Excel)</button></div>
-  <div class="tw"><table><thead><tr><th>#</th><th>Matrícula</th><th>Nome</th><th>Cidade</th><th>Categoria</th><th class="num">Faturas pagas (NF)</th><th class="num">Valor recuperado</th><th class="num">Saldo de contas vencido</th></tr></thead><tbody id="dlgRecB"></tbody></table></div>
+  <div class="tw"><table><thead><tr><th>#</th><th>Matrícula</th><th>Nome</th><th>Cidade</th><th>Categoria</th><th class="num">Faturas pagas (NF)</th><th class="num">Valor recuperado</th><th class="num">Saldo de contas vencido</th><th>Falta pagar</th></tr></thead><tbody id="dlgRecB"></tbody></table></div>
   <div class="msg" id="dlgRecM" role="status"></div></div></dialog>
 </section>
 <h2 class="sec" id="detH">Detalhe da fatura <span data-p="ciclo">11/26</span> · clientes que pagaram em <span data-p="mesBase">outubro</span></h2>
@@ -416,10 +418,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=16"></script>
-<script src="assets/pasta-conectada.js?v=16"></script>
-<script src="assets/bases-excel.js?v=16"></script>
-<script src="assets/bases-brutas.js?v=16"></script>
+<script src="assets/xlsx_mini.js?v=18"></script>
+<script src="assets/pasta-conectada.js?v=18"></script>
+<script src="assets/bases-excel.js?v=18"></script>
+<script src="assets/bases-brutas.js?v=18"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -616,6 +618,8 @@ document.getElementById('xTop').hidden=false;document.getElementById('xLista').h
 
 /* ---------- Dados vindos da pasta conectada (nada de cliente fica no site) ---------- */
 let ULTIMO=null; // últimos dados aplicados (usados para gerar o HTML independente)
+/* Card padrão: rótulo · Quantidade | R$ · % (letra menor) · detalhe da análise */
+const cardV=(n,v)=>`<div class="v">${nf.format(n)}<span class="sep">|</span>${mi(v)}</div>`;
 /* ---------- Radar: visões por comportamento de pagamento (dados em resumo.R) ---------- */
 let RD=null;const RS={};
 const RST=['Vencida','Vence hoje','A vencer','Paga','Zerada','Sem fatura'];
@@ -627,7 +631,11 @@ function usarRadar(R){
   $('rnote').textContent='Pagantes da Superintendência Leste em '+RD.nomes.join(', ')+'. Entra quem tem débito vencido em aberto: fatura '+RD.refs.join(' ou ')+' vencida e não paga'+(RD.temSdc?', ou saldo no Saldo de contas':'')+'. Quem regularizou tudo sai do radar. Um cliente pode estar em mais de uma visão.';
   RD.views.forEach((v,i)=>{const L=RD.rows.filter(r=>r.b&(1<<i));RS[i]={L,q:'',z:'',page:0,
     dv:L.reduce((a,r)=>a+r.dv,0),nRef:L.filter(r=>r.fr.some(f=>f[3]===0)).length,gr:L.filter(r=>r.dv>=5000).length};});
-  $('rcards').innerHTML=RD.views.map((v,i)=>`<button type="button" class="rc${v.prio?' prio':''}" data-rv="${i}"><div class="l">${esc(v.nome)}</div><div class="v">${nf.format(RS[i].L.length)}</div><div class="s">${mi(RS[i].dv)} vencido</div></button>`).join('');
+  // % sobre quem pagou no mês de partida da visão; detalhe = o que a análise mostra
+  const Rc=RD.rec,ab0=RD.meses.map(m=>ABM[+m.slice(5)-1]);
+  const base=v=>!Rc?null:v.id==='D'?[Rc.np1,'dos que pagaram em '+ab0[1]]:v.id==='C'?[Rc.pag1,'dos que pagaram em '+ab0[0]+' e '+ab0[1]]:[Rc.n0,'dos que pagaram em '+ab0[0]];
+  const det={A:'Sem pagamento há 2 meses, com débito vencido',B:'Sem pagamento em '+(ab0[1]||'')+', com débito vencido',C:'Sem pagamento em '+(ab0[2]||ab0[1])+', com débito vencido',D:'Sem pagamento em '+(ab0[ab0.length-1])+', com débito vencido'};
+  $('rcards').innerHTML=RD.views.map((v,i)=>{const b=base(v);return `<button type="button" class="rc${v.prio?' prio':''}" data-rv="${i}"><div class="l">${esc(v.nome)}</div>${cardV(RS[i].L.length,RS[i].dv)}<div class="s">${b&&b[0]?pct(RS[i].L.length,b[0])+' '+b[1]:'&nbsp;'}</div><div class="d">${esc(det[v.id])}</div></button>`;}).join('');
   $('rcards').style.gridTemplateColumns=RD.views.length<4?'repeat('+RD.views.length+',minmax(0,1fr))':'';
   $('rviews').innerHTML=RD.views.map((v,i)=>{
     const st=RS[i],zs=[...new Set(st.L.map(r=>r.z))].sort();
@@ -657,8 +665,9 @@ function drawRec(){
     yl+=h;yr+=hr+gap;});
   const ln=`<rect x="${x1}" y="${top}" width="${nw}" height="${H}" rx="2" fill="var(--marinho)"/><text x="${x1-8}" y="${top+H/2-8}" text-anchor="end" class="b">Não pagaram em ${a1}</text><text x="${x1-8}" y="${top+H/2+8}" text-anchor="end">${nf.format(R.n1)} clientes</text><text x="${x1-8}" y="${top+H/2+23}" text-anchor="end" class="m">${pct(R.n1,R.n0)} dos que pagaram em ${ABM[+RD.meses[0].slice(5)-1]}</text>`;
   el.innerHTML=`<div class="hd"><h2>Recuperação em ${esc(m2)}</h2><div class="note">Dos ${nf.format(R.n0)} clientes que pagaram em ${esc(m0)}, ${nf.format(R.n1)} não pagaram em ${esc(m1)}. Veja o que cada um fez em ${esc(m2)}. Valor recuperado = pagamentos em ${esc(m2)} de referências anteriores (pendências).</div></div>
-<div class="tl"><button type="button" class="tt" data-recg="0"${R.lista?'':' disabled'}><div class="l">Recuperados</div><div class="v">${nf.format(R.g[0])}</div><div class="s">${pct(R.g[0],R.n1)} de quem não pagou em ${a1} · ${mi(R.v[0])}</div>${R.lista?'<div class="ab">Ver Top 10 e baixar a base ›</div>':''}</button>
-<button type="button" class="tt v" data-recg="2"${R.lista?'':' disabled'}><div class="l">Valor recuperado em ${a2}</div><div class="v">${mi(R.v[0]+R.v[1])}</div><div class="s">${nf.format(R.g[0]+R.g[1])} clientes pagaram pendências (inclui quem pagou parte)</div>${R.lista?'<div class="ab">Ver Top 10 e baixar a base ›</div>':''}</button></div>
+<div class="tl"><button type="button" class="tt" data-recg="0"${R.lista?'':' disabled'}><div class="l">Recuperados</div>${cardV(R.g[0],R.v[0])}<div class="s">${pct(R.g[0],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação integral de débitos</div>${R.lista?'<div class="ab">Ver Top 10 e baixar a base ›</div>':''}</button>
+<button type="button" class="tt p" data-recg="1"${R.lista?'':' disabled'}><div class="l">Pagaram parte</div>${cardV(R.g[1],R.v[1])}<div class="s">${pct(R.g[1],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação parcial de débitos</div>${R.lista?'<div class="ab">Ver o que falta pagar e baixar a base ›</div>':''}</button>
+<div class="tot">Total recuperado em ${a2}<br><b>${nf.format(R.g[0]+R.g[1])} | ${mi(R.v[0]+R.v[1])}</b></div></div>
 <svg viewBox="0 0 ${W} ${H+top*2}" role="img" aria-label="Fluxo de recuperação: ${G.map((g,i)=>g[0]+' '+R.g[i]).join(', ')}">${lk}${ln}${nd}${lb}</svg>`;
 }
 let RECG=0;const RECN=['Recuperaram','Pagaram parte','Todos'];
@@ -667,18 +676,26 @@ function drawDlgRec(){
   const L=recLista(),a2=RD.nomes[2],tot=L.reduce((s,r)=>s+r.v,0);
   document.querySelectorAll('[data-rg]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rg===RECG));
   $('dlgRecH').textContent=RECG===1?'Pagaram parte das pendências em '+a2:RECG===2?'Pagaram pendências em '+a2:'Clientes recuperados em '+a2;
-  $('dlgRecN').textContent='Top 10 por valor recuperado entre '+nf.format(L.length)+' clientes · '+brl(tot)+' recuperados. Faturas pagas = notas fiscais (mensal e avulsa) de referências anteriores pagas em '+a2+'; parcelas entram no valor.';
-  $('dlgRecB').innerHTML=L.slice(0,10).map((r,i)=>`<tr><td class="num" style="color:var(--muted)">${i+1}</td><td>${esc(r.l)}</td><td class="cli"><b>${esc(r.c)}</b>${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${esc(r.k)}</td><td class="num">${nf.format(r.nf)}</td><td class="num"><b>${brl(r.v)}</b></td><td class="num">${RD.temSdc?brl(r.sd):'—'}</td></tr>`).join('')||'<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente.</td></tr>';
+  $('dlgRecN').textContent='Top 10 por valor recuperado entre '+nf.format(L.length)+' clientes · '+brl(tot)+' recuperados. Faturas pagas = notas fiscais (mensal e avulsa) de referências anteriores pagas em '+a2+'; parcelas entram no valor. Falta pagar = faturas '+RD.refs.join(' e ')+' vencidas em aberto + outras contas vencidas do Saldo de contas (que não informa a referência).'+(RECG!==0?' '+nf.format(L.filter(baixaPend).length)+' com CONFERIR BAIXA: saldo igual ao valor pago, provável pagamento ainda sem baixa.':'');
+  $('dlgRecB').innerHTML=L.slice(0,10).map((r,i)=>`<tr><td class="num" style="color:var(--muted)">${i+1}</td><td>${esc(r.l)}</td><td class="cli"><b>${esc(r.c)}</b>${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${esc(r.k)}</td><td class="num">${nf.format(r.nf)}</td><td class="num"><b>${brl(r.v)}</b></td><td class="num">${RD.temSdc?brl(r.sd):'—'}</td><td style="white-space:nowrap">${faltaTxt(r)}</td></tr>`).join('')||'<tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente.</td></tr>';
   $('dlgRecM').textContent='';
+}
+/* O que falta pagar: referências da janela vencidas em aberto + outras contas vencidas (Saldo de contas, sem referência) */
+const baixaPend=r=>r.g===1&&r.sd>0&&Math.abs(r.sd-r.v)<1; // saldo = valor pago: provável pagamento ainda sem baixa no Saldo de contas
+function faltaTxt(r){
+  const p=(r.ra||[]).map(x=>`<b>${esc(x[0])}</b> <small style="display:inline;color:var(--muted)">${brl(x[1])}</small>`);
+  if(r.ou>0.5)p.push(`outras contas <small style="display:inline;color:var(--muted)">${brl(r.ou)}</small>`);
+  if(baixaPend(r))p.push('<span class="tag w" style="margin:2px 0 0" title="O saldo de contas é igual ao valor pago em dezembro: o pagamento pode ainda não ter baixa no Saldo de contas">CONFERIR BAIXA</span>');
+  return p.length?p.join('<br>'):'<span style="color:var(--muted)">nada vencido</span>';
 }
 function abreRec(g){RECG=g;drawDlgRec();const d=$('dlgRec');if(d.showModal)d.showModal();else d.setAttribute('open','');}
 function exportRec(){
   const L=recLista(),m=$('dlgRecM'),a2=RD.nomes[2];
   try{
-    const header=['Ranking (valor recuperado)','Matrícula','Nome','Cidade','Categoria','Situação em '+a2,'Faturas pagas (NF)','Valor recuperado total (R$)','Saldo de contas vencido (R$)','Possível troca de titular'];
-    const rows=L.map((r,i)=>[i+1,Number(r.l),r.c,r.z,r.k,r.g===0?'Recuperou (sem débito vencido)':'Pagou parte (ainda com débito)',r.nf,r.v,RD.temSdc?r.sd:null,r.tt?'Sim':'']);
+    const header=['Ranking (valor recuperado)','Matrícula','Nome','Cidade','Categoria','Situação em '+a2,'Faturas pagas (NF)','Valor recuperado total (R$)','Saldo de contas vencido (R$)','Referências vencidas em aberto','Valor das referências em aberto (R$)','Outras contas vencidas, sem referência (R$)','Conferir baixa (saldo = valor pago)','Possível troca de titular'];
+    const rows=L.map((r,i)=>[i+1,Number(r.l),r.c,r.z,r.k,r.g===0?'Quitação integral (sem débito vencido)':'Quitação parcial (ainda com débito)',r.nf,r.v,RD.temSdc?r.sd:null,(r.ra||[]).map(x=>x[0]).join(', '),(r.ra||[]).reduce((a,x)=>a+x[1],0)||null,r.ou>0.5?r.ou:null,baixaPend(r)?'Sim':'',r.tt?'Sim':'']);
     const nome='recuperados_'+slug(a2)+(RECG===1?'_pagaram_parte':RECG===2?'_todos':'')+'.xlsx';
-    baixar(makeXlsx([{name:RECN[RECG],header,rows,widths:[12,12,40,16,18,30,12,16,16,14],money:[7,8]}]),nome);m.textContent='Arquivo gerado: '+nome;
+    baixar(makeXlsx([{name:RECN[RECG],header,rows,widths:[12,12,40,16,18,34,12,16,16,18,18,20,16,14],money:[7,8,10,11]}]),nome);m.textContent='Arquivo gerado: '+nome;
   }catch(e){m.textContent='Não foi possível gerar o arquivo agora. Tente novamente.';}
 }
 document.addEventListener('click',e=>{
