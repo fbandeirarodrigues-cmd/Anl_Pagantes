@@ -25,3 +25,6 @@
   não em M; pagou em M-1 e não em M), sobre os 3 últimos meses de arrecadação, só com quem tem débito vencido em aberto
   (fatura vencida não paga ou saldo de contas); prévia de faturamento consolidada (vários arquivos por ciclo, só LIBERADA);
   aviso compacto com as 3 bases do dia (arrecadação, faturamento, saldo de contas); exportação Excel por visão.
+- v13 – Sanfonas do radar mostram o Top 10 por faturamento (faturas da janela somadas; exportação traz a lista completa);
+  card "Recuperação" com fluxo (Sankey) de quem pagou em M-2 e não pagou em M-1: recuperou, pagou parte, ainda não pagou,
+  sem débito vencido, com quantidade e valor recuperado (pagamentos em M de referências anteriores).

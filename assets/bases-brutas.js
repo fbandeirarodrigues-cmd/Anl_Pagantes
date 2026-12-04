@@ -180,11 +180,12 @@
       const bit = W.indexOf(dm); if (bit < 0) return;
       const l = String(f[iL2]).trim(), nome = String(f[iCli2]).trim();
       let o = rd.get(l);
-      if (!o) { o = { c: nome, z: U.zonaNome(f[iZ2]), cl: iCl2 >= 0 ? String(f[iCl2] || "").trim() : "", tt: false, pm: 0, pr: {} }; rd.set(l, o); }
+      if (!o) { o = { c: nome, z: U.zonaNome(f[iZ2]), cl: iCl2 >= 0 ? String(f[iCl2] || "").trim() : "", tt: false, pm: 0, pr: {}, rp: 0 }; rd.set(l, o); }
       else if (nome && norm(nome) !== norm(o.c)) o.tt = true;
       o.pm |= 1 << bit;
       const ref = String(f[iAno2]).trim() + "-" + p2(+f[iMes2]);
       if (REFS.includes(ref)) o.pr[ref] = (o.pr[ref] || 0) + va;
+      if (bit === W.length - 1 && ref < dm) o.rp += va; // pago no mês mais recente de referências anteriores (pendências)
     };
     const colsRadar = (h) => [col(h, "Nº Ligação"), col(h, "Data Crédito"), col(h, "Val. Autenticado"), col(h, "Zona (Localidade)"), col(h, "Situação Pagto"), col(h, "Cliente"), col(h, "Mês"), col(h, "Ano"), col(h, "Classificação")];
 
@@ -304,9 +305,13 @@
         { id: "D", nome: "Pagou em " + NM[1] + " e não pagou em " + NM[2], t: (p) => p[1] && !p[2] },
       ] : [{ id: "D", nome: "Pagou em " + NM[m1] + " e não pagou em " + NM[m2], t: (p) => p[m1] && !p[m2] }];
       const rows = [];
+      // recuperação (só com 3 meses): quem pagou em M-2 e não pagou em M-1, e o que fez em M
+      const rec = n === 3 ? { n0: 0, pag1: 0, n1: 0, g: [0, 0, 0, 0], v: [0, 0, 0, 0] } : null; // g: recuperou, pagou parte, não pagou, sem débito
       for (const [l, o] of rd) {
         const p = W.map((_, i) => !!(o.pm & (1 << i)));
-        if (!V.some((v) => v.t(p))) continue;
+        const coorte = rec && p[0] && !p[1];
+        if (rec && p[0]) { rec.n0++; if (p[1]) rec.pag1++; }
+        if (!coorte && !V.some((v) => v.t(p))) continue;
         let aberto = 0, k = "";
         const fr = REFS.map((c) => {
           const fa = fats.get(c).get(l); if (fa && !k) k = String(fa.k).trim();
@@ -316,15 +321,20 @@
           if (t === 0) aberto += y;
           return [f, v, y, t];
         });
-        const s0 = sdc.get(l), sd = s0 && s0.sd > 0 ? U.r2(s0.sd) : 0;
-        if (!(aberto > 0) && !(sd > 0)) continue; // sem débito vencido: saiu do radar
+        const s0 = sdc.get(l), sd = s0 && s0.sd > 0 ? U.r2(s0.sd) : 0, deve = aberto > 0 || sd > 0;
+        if (coorte) {
+          rec.n1++; const gi = p[2] ? (deve ? 1 : 0) : (deve ? 2 : 3); rec.g[gi]++;
+          rec.v[gi] += gi < 2 ? o.rp : gi === 2 ? Math.max(sd, aberto) : 0;
+        }
+        if (!deve || !V.some((v) => v.t(p))) continue; // sem débito vencido: saiu do radar
         let b = 0; V.forEach((v, i) => { if (v.t(p)) b |= 1 << i; });
         rows.push({ l, c: o.c, z: o.z, k: k || "SEM CATEGORIA", cl: o.cl, tt: o.tt ? 1 : 0, pm: o.pm, fr, sd, nc: sd > 0 ? Math.round(s0.nc) : 0,
+          ft: U.r2(fr.reduce((a, f) => a + (f[0] || 0), 0)),
           dv: U.r2(Math.max(sd, aberto)), b });
       }
       rows.sort((a, b) => b.dv - a.dv);
       return { meses: W, nomes: NM, refs: REFS.map((c) => c.slice(5) + "/" + c.slice(2, 4)), views: V.map((v) => ({ id: v.id, nome: v.nome, prio: v.prio || 0 })),
-        temSdc: !!S, pendentes, rows };
+        temSdc: !!S, pendentes, rows, rec: rec && { ...rec, v: rec.v.map(U.r2) } };
     }
 
     const br = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
@@ -361,7 +371,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb3"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb4"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };

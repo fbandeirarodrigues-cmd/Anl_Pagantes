@@ -74,6 +74,19 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .pmz{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-right:3px;background:#ffedd5;color:#9a3412;text-decoration:line-through}
 .pmz.on{background:#dcfce7;color:#166534;text-decoration:none}
 .tag.pr{background:var(--laranja-texto);color:#fff;margin:0 8px 0 0}
+/* Recuperação: fluxo (Sankey) de quem não pagou em M-1 até o que fez em M */
+.rec{margin-top:14px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:center}.rec[hidden]{display:none}
+.rec .hd{grid-column:1/-1}.rec .hd h2{margin:0}.rec .hd .note{margin:2px 0 0}
+.rec .tl{display:flex;flex-direction:column;gap:10px}
+.rec .tt{border:1px solid var(--line);border-left:4px solid #16a34a;border-radius:8px;padding:8px 12px}
+.rec .tt.v{border-left-color:var(--marinho)}
+.rec .tt .l{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--azul-claro)}
+.rec .tt .v{font-family:var(--display);font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.rec .tt .s{font-size:12px;color:var(--muted)}
+.rec svg{width:100%;height:auto;display:block;overflow:visible}
+.rec svg text{font:12px var(--body);fill:var(--ink)}.rec svg text.b{font-weight:700}.rec svg text.m{fill:var(--muted);font-size:11px}
+.rec svg .lk{opacity:.3;transition:opacity .15s}.rec svg .lk:hover{opacity:.55}
+@media (max-width:760px){.rec{grid-template-columns:1fr}}
 @media (max-width:980px){.rcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pbar{flex-basis:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
 .pbar[hidden]{display:none}
@@ -270,6 +283,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <h2 id="rh">Radar: clientes que pararam de pagar</h2>
   <div class="note" id="rnote"></div>
   <div class="rcards" id="rcards"></div>
+  <div class="card rec" id="rrec" hidden></div>
   <div id="rviews"></div>
 </section>
 <h2 class="sec" id="detH">Detalhe da fatura <span data-p="ciclo">11/26</span> · clientes que pagaram em <span data-p="mesBase">outubro</span></h2>
@@ -388,10 +402,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=13"></script>
-<script src="assets/pasta-conectada.js?v=13"></script>
-<script src="assets/bases-excel.js?v=13"></script>
-<script src="assets/bases-brutas.js?v=13"></script>
+<script src="assets/xlsx_mini.js?v=14"></script>
+<script src="assets/pasta-conectada.js?v=14"></script>
+<script src="assets/bases-excel.js?v=14"></script>
+<script src="assets/bases-brutas.js?v=14"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -608,25 +622,44 @@ function usarRadar(R){
 <div class="rz">${zl||'—'}</div>
 <div class="tools"><input type="search" data-rq="${i}" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação"><select data-rzs="${i}" aria-label="Zona"><option value="">Todas as zonas</option>${zs.map(z=>`<option>${esc(z)}</option>`).join('')}</select><span class="sp"></span><button class="xbtn" data-rx="${i}">Exportar em Excel</button></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Cliente</th><th>Nº ligação</th><th>Zona</th><th>Pagou</th>${RD.refs.map(r=>`<th class="num">Fatura ${esc(r)}</th>`).join('')}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
-<div class="more"><span id="rvc${i}"></span><div class="pg"><button class="btn sec" data-rpg="${i}" data-d="-1">Anterior</button><button class="btn" data-rpg="${i}" data-d="1">Próxima</button></div></div>
+<div class="more"><span id="rvc${i}"></span></div>
 <div class="msg" id="rvm${i}" role="status"></div></details>`;}).join('');
   RD.views.forEach((v,i)=>drawRadar(i));
+  drawRec();
 }
-function radarLista(i){const st=RS[i],q=st.q;return st.L.filter(r=>(!st.z||r.z===st.z)&&(!q||(r.c+' '+r.l).toLowerCase().includes(q)));}
+/* Recuperação: dos que pagaram em M-2 e não pagaram em M-1, o que aconteceu em M */
+function drawRec(){
+  const el=$('rrec'),R=RD.rec;if(!R||!R.n1){el.hidden=true;return;}
+  el.hidden=false;const [m0,m1,m2]=RD.nomes,a1=ABM[+RD.meses[1].slice(5)-1],a2=ABM[+RD.meses[2].slice(5)-1];
+  const G=[['Recuperaram','pagaram em '+a2+' e estão sem débito vencido','#16a34a'],['Pagaram parte','pagaram em '+a2+', mas ainda têm débito vencido','#16a5b8'],['Ainda não pagaram','sem pagamento em '+a2+' e com débito vencido','#E8710A'],['Sem débito vencido','não pagaram, mas não têm conta vencida','#94a3b8']];
+  const W=700,H=168,top=6,x1=196,x2=470,nw=10,gap=8,ok=G.map((g,i)=>R.g[i]>0);
+  const k=(H-gap*(ok.filter(Boolean).length-1))/R.n1;let yl=top,yr=top,lk='',nd='',lb='';
+  G.forEach((g,i)=>{if(!ok[i])return;const h=Math.max(2,R.g[i]*(H/R.n1)),hr=Math.max(2,R.g[i]*k),xm=(x1+nw+x2)/2;
+    const val=i<2?mi(R.v[i])+' pagos':i===2?mi(R.v[i])+' vencido':'';
+    const tip=`${g[0]}: ${nf.format(R.g[i])} clientes (${pct(R.g[i],R.n1)})${val?' · '+val:''} · ${g[1]}`;
+    lk+=`<path class="lk" fill="${g[2]}" d="M${x1+nw},${yl} C${xm},${yl} ${xm},${yr} ${x2},${yr} L${x2},${yr+hr} C${xm},${yr+hr} ${xm},${yl+h} ${x1+nw},${yl+h} Z"><title>${esc(tip)}</title></path>`;
+    nd+=`<rect x="${x2}" y="${yr}" width="${nw}" height="${hr}" rx="2" fill="${g[2]}"><title>${esc(tip)}</title></rect>`;
+    const cy=yr+hr/2;lb+=`<text x="${x2+nw+8}" y="${cy-2}" class="b">${g[0]} · ${nf.format(R.g[i])} <tspan class="m" dx="2">(${pct(R.g[i],R.n1)})</tspan></text><text x="${x2+nw+8}" y="${cy+12}" class="m">${esc(val||g[1])}</text>`;
+    yl+=h;yr+=hr+gap;});
+  const ln=`<rect x="${x1}" y="${top}" width="${nw}" height="${H}" rx="2" fill="var(--marinho)"/><text x="${x1-8}" y="${top+H/2-8}" text-anchor="end" class="b">Não pagaram em ${a1}</text><text x="${x1-8}" y="${top+H/2+8}" text-anchor="end">${nf.format(R.n1)} clientes</text><text x="${x1-8}" y="${top+H/2+23}" text-anchor="end" class="m">${pct(R.n1,R.n0)} dos que pagaram em ${ABM[+RD.meses[0].slice(5)-1]}</text>`;
+  el.innerHTML=`<div class="hd"><h2>Recuperação em ${esc(m2)}</h2><div class="note">Dos ${nf.format(R.n0)} clientes que pagaram em ${esc(m0)}, ${nf.format(R.n1)} não pagaram em ${esc(m1)}. Veja o que cada um fez em ${esc(m2)}. Valor recuperado = pagamentos em ${esc(m2)} de referências anteriores (pendências).</div></div>
+<div class="tl"><div class="tt"><div class="l">Recuperados</div><div class="v">${nf.format(R.g[0])}</div><div class="s">${pct(R.g[0],R.n1)} de quem não pagou em ${a1} · ${mi(R.v[0])}</div></div>
+<div class="tt v"><div class="l">Valor recuperado em ${a2}</div><div class="v">${mi(R.v[0]+R.v[1])}</div><div class="s">${nf.format(R.g[0]+R.g[1])} clientes pagaram pendências (inclui quem pagou parte)</div></div></div>
+<svg viewBox="0 0 ${W} ${H+top*2}" role="img" aria-label="Fluxo de recuperação: ${G.map((g,i)=>g[0]+' '+R.g[i]).join(', ')}">${lk}${ln}${nd}${lb}</svg>`;
+}
+function radarLista(i){const st=RS[i],q=st.q;return st.L.filter(r=>(!st.z||r.z===st.z)&&(!q||(r.c+' '+r.l).toLowerCase().includes(q))).sort((a,b)=>(b.ft||0)-(a.ft||0)||b.dv-a.dv);}
 function drawRadar(i){
-  const st=RS[i],L=radarLista(i),pages=Math.max(1,Math.ceil(L.length/PS));if(st.page>=pages)st.page=pages-1;
-  const a=st.page*PS,ab=m=>ABM[+m.slice(5)-1];
+  const st=RS[i],L=radarLista(i),a=0,ab=m=>ABM[+m.slice(5)-1],TOP=10;
   const fcel=f=>f[0]===null?'<td class="num" style="color:var(--muted)">—<small>sem fatura</small></td>'
     :`<td class="num${f[3]===0?' ven':''}">${brl(f[0])}<small>${f[3]===0?'vencida · aberto '+brl(f[2]):RST[f[3]]}${f[1]?' · '+fd(f[1]).slice(0,5):''}</small></td>`;
-  $('rvb'+i).innerHTML=L.slice(a,a+PS).map((r,j)=>`<tr><td class="num" style="color:var(--muted)">${a+j+1}</td><td class="cli"><b>${esc(r.c)}</b>${r.dv>=5000?'<span class="tag">GRANDE</span>':''}${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}<small style="display:block;color:var(--muted);font-size:11px">${esc(r.k)}</small></td><td>${esc(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td style="white-space:nowrap">${RD.meses.map((m,k)=>`<span class="pmz${r.pm&(1<<k)?' on':''}" title="${r.pm&(1<<k)?'Pagou':'Não pagou'} em ${ab(m)}">${ab(m)}</span>`).join('')}</td>${r.fr.map(fcel).join('')}<td class="num">${RD.temSdc?brl(r.sd)+(r.nc?`<small>${r.nc} conta${r.nc>1?'s':''}</small>`:''):'—'}</td><td class="num"><b>${brl(r.dv)}</b></td></tr>`).join('')
+  $('rvb'+i).innerHTML=L.slice(0,TOP).map((r,j)=>`<tr><td class="num" style="color:var(--muted)">${a+j+1}</td><td class="cli"><b>${esc(r.c)}</b>${r.dv>=5000?'<span class="tag">GRANDE</span>':''}${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}<small style="display:block;color:var(--muted);font-size:11px">${esc(r.k)}</small></td><td>${esc(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td style="white-space:nowrap">${RD.meses.map((m,k)=>`<span class="pmz${r.pm&(1<<k)?' on':''}" title="${r.pm&(1<<k)?'Pagou':'Não pagou'} em ${ab(m)}">${ab(m)}</span>`).join('')}</td>${r.fr.map(fcel).join('')}<td class="num">${RD.temSdc?brl(r.sd)+(r.nc?`<small>${r.nc} conta${r.nc>1?'s':''}</small>`:''):'—'}</td><td class="num"><b>${brl(r.dv)}</b></td></tr>`).join('')
     ||`<tr><td colspan="${7+RD.refs.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente encontrado.</td></tr>`;
-  $('rvc'+i).textContent=L.length?('Clientes '+nf.format(a+1)+' a '+nf.format(Math.min(a+PS,L.length))+' de '+nf.format(L.length)):'0 clientes';
-  document.querySelector(`[data-rpg="${i}"][data-d="-1"]`).disabled=st.page===0;document.querySelector(`[data-rpg="${i}"][data-d="1"]`).disabled=st.page>=pages-1;
+  $('rvc'+i).textContent=L.length?('Top '+Math.min(TOP,L.length)+' por faturamento (faturas '+RD.refs.join(' + ')+') entre '+nf.format(L.length)+' clientes. A exportação traz a lista completa.'):'0 clientes';
 }
 function exportRadar(i){
   const v=RD.views[i],st=RS[i],L=radarLista(i),ab=m=>ABM[+m.slice(5)-1],m=$('rvm'+i);
   try{
-    const header=['#','Nº Ligação','Cliente','Zona','Categoria','Classificação',...RD.meses.map(x=>'Pagou em '+ab(x))];
+    const header=['Ranking (faturamento)','Nº Ligação','Cliente','Zona','Categoria','Classificação',...RD.meses.map(x=>'Pagou em '+ab(x))];
     RD.refs.forEach(r=>header.push('Fatura '+r+' (R$)','Em aberto '+r+' (R$)','Vencimento '+r,'Situação '+r));
     header.push('Saldo de contas (R$)','Contas vencidas (qtd)','Débito vencido (R$)','Possível troca de titular');
     const money=[];RD.refs.forEach((r,k)=>money.push(6+RD.meses.length+k*4,7+RD.meses.length+k*4));const b=6+RD.meses.length+RD.refs.length*4;money.push(b,b+2);

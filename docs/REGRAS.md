@@ -32,3 +32,8 @@
   C = pagou M-2 e M-1, não M; D = pagou M-1, não M. Com só 2 meses, só a D.
 - Débito vencido = maior entre Saldo de contas e soma das faturas vencidas em aberto. Grande = a partir de R$ 5.000.
 - Prévia de faturamento: arquivos do mesmo ciclo são somados; só linhas com Situacao Conta = LIBERADA.
+- Sanfonas: Top 10 por faturamento = soma das faturas da janela (ex.: 11/26 + 12/26); o Excel exporta a lista completa.
+- Recuperação (com 3 meses): coorte = pagou em M-2 e não pagou em M-1. Em M: **recuperou** = pagou em M e está sem débito
+  vencido; **pagou parte** = pagou em M e ainda tem débito; **ainda não pagou** = sem pagamento em M e com débito (= visão A);
+  **sem débito vencido** = não pagou, mas não tem conta vencida. Valor recuperado = pagamentos em M de referências
+  anteriores a M (pendências). É uma foto do dia: não guarda histórico.
