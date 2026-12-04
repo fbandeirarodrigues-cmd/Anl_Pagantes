@@ -95,6 +95,11 @@
   };
   const zonaCod = (z) => String(z || "").replace(/^\d+\s*-\s*/, "").trim().toUpperCase();
 
+  /* xlsx de saldo vencido: nome começa com "SDC" ou "Saldo de contas" (aceita _ no lugar de espaço), ou está numa pasta "SDC..." */
+  function ehSdcXlsx(caminho) {
+    const c = String(caminho).replace(/\\/g, "/"), nome = c.split("/").pop();
+    return /\.xlsx$/i.test(nome) && !nome.startsWith("~$") && (/^(sdc|saldo[\s_-]*de[\s_-]*contas)/i.test(nome) || /(^|\/)sdc[^/]*\//i.test(c));
+  }
   /* ---------------- identificar os arquivos da pasta ---------------- */
   async function identificar(arquivos) {
     const arr = [], fat = [], sdc = [];
@@ -102,7 +107,7 @@
       const nome = it.nome.split("/").pop(), low = nome.toLowerCase();
       if (low.startsWith("~$")) continue;
       // SDC em xlsx: nome começa com "SDC" ou "Saldo de contas", ou o arquivo está numa pasta "SDC..." (ex.: "SDC - Att/Saldo de contas - Vencido.xlsx")
-      if (/\.xlsx$/i.test(nome)) { if (/^(sdc|saldo de contas)/i.test(nome) || /(^|\/)sdc[^/]*\//i.test(it.nome)) sdc.push({ it, tipo: "xlsx" }); continue; }
+      if (/\.xlsx$/i.test(nome)) { if (ehSdcXlsx(it.nome)) sdc.push({ it, tipo: "xlsx" }); continue; }
       if (!/\.(csv|txt)$/i.test(nome)) continue;
       let h; try { h = await cabecalho(it.arquivo); } catch (e) { continue; }
       const c = h.cab;
@@ -265,5 +270,5 @@
     return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb2"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
-  global.BasesBrutas = { montar, identificar, assinatura };
+  global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };
 })(typeof window !== "undefined" ? window : globalThis);
