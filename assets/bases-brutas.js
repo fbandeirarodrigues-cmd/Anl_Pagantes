@@ -334,7 +334,7 @@
           // ra = referências da janela vencidas e em aberto [ciclo, valor]; ou = outras contas vencidas (Saldo de contas além dessas)
           if (gi < 2) rec.lista.push({ l, c: o.c, z: o.z, k: k || "SEM CATEGORIA", g: gi, nf: o.nfs ? o.nfs.size : 0, v: U.r2(o.rp), sd, tt: o.tt ? 1 : 0,
             ra: REFS.map((c, j) => [c.slice(5) + "/" + c.slice(2, 4), fr[j][2], fr[j][3]]).filter((x) => x[2] === 0).map((x) => [x[0], x[1]]),
-            ou: U.r2(Math.max(0, sd - aberto)) });
+            ou: U.r2(Math.max(0, sd - aberto)), nc: sd > 0 ? Math.round(s0.nc) : 0 });
         }
         if (!deve || !V.some((v) => v.t(p))) continue; // sem débito vencido: saiu do radar
         let b = 0; V.forEach((v, i) => { if (v.t(p)) b |= 1 << i; });
@@ -381,7 +381,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb7"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb8"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };

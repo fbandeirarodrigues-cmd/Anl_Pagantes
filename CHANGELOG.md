@@ -35,3 +35,6 @@
   (quitação parcial) no lugar de "Valor recuperado" e total recuperado embaixo; popup e Excel mostram o que falta pagar
   (referências da janela vencidas em aberto + outras contas do Saldo de contas) e marcam CONFERIR BAIXA quando o saldo
   é igual ao valor pago.
+- v16 – Popup dos recuperados: "Faturas em aberto" mostra só as faturas da base de faturamento (vencidas e não pagas);
+  o restante fica no saldo e na nova coluna "Contas vencidas" (Contas_por_cliente do Saldo de contas). CONFERIR BAIXA
+  junto do saldo.
