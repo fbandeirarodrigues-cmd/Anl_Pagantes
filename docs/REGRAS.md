@@ -37,3 +37,6 @@
   vencido; **pagou parte** = pagou em M e ainda tem débito; **ainda não pagou** = sem pagamento em M e com débito (= visão A);
   **sem débito vencido** = não pagou, mas não tem conta vencida. Valor recuperado = pagamentos em M de referências
   anteriores a M (pendências). É uma foto do dia: não guarda histórico.
+- Popup dos recuperados: faturas pagas = notas fiscais distintas (Nº Nota ≠ 0: NF mensal e avulsa) de referências
+  anteriores pagas no mês; parcelas (nota 0) entram no valor recuperado, mas não na contagem.
+- Data de corte ("pagamentos até"): maior Data Crédito até hoje; créditos com data futura contam como pagos, mas não movem a data.

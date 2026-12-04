@@ -173,7 +173,7 @@
     /* radar: todos os pagantes da Leste na janela. Cada pagamento conta só no arquivo do seu mês (evita duplicar). */
     const rd = new Map(); // ligação -> { c, z, cl, tt, pm (bits dos meses de W), pr: { ciclo: pago da referência } }
     const radar = (f, h, mesArq) => {
-      const iL2 = h[0], iDc2 = h[1], iVa2 = h[2], iZ2 = h[3], iS2 = h[4], iCli2 = h[5], iMes2 = h[6], iAno2 = h[7], iCl2 = h[8];
+      const iL2 = h[0], iDc2 = h[1], iVa2 = h[2], iZ2 = h[3], iS2 = h[4], iCli2 = h[5], iMes2 = h[6], iAno2 = h[7], iCl2 = h[8], iN2 = h[9];
       if (!ZONAS_OK.has(zonaCod(f[iZ2]))) return;
       const va = num(f[iVa2]); if (!(va > 0) || !VALIDO.has(String(f[iS2]).trim().toLowerCase())) return;
       const dm = data(f[iDc2]).slice(0, 7); if (dm !== mesArq) return;
@@ -185,9 +185,13 @@
       o.pm |= 1 << bit;
       const ref = String(f[iAno2]).trim() + "-" + p2(+f[iMes2]);
       if (REFS.includes(ref)) o.pr[ref] = (o.pr[ref] || 0) + va;
-      if (bit === W.length - 1 && ref < dm) o.rp += va; // pago no mês mais recente de referências anteriores (pendências)
+      if (bit === W.length - 1 && ref < dm) { // pago no mês mais recente de referências anteriores (pendências)
+        o.rp += va;
+        const nota = iN2 >= 0 ? String(f[iN2] || "").trim() : ""; // faturas pagas contadas pela nota fiscal (parcelas têm nota 0)
+        if (nota && nota !== "0") (o.nfs || (o.nfs = new Set())).add(nota);
+      }
     };
-    const colsRadar = (h) => [col(h, "Nº Ligação"), col(h, "Data Crédito"), col(h, "Val. Autenticado"), col(h, "Zona (Localidade)"), col(h, "Situação Pagto"), col(h, "Cliente"), col(h, "Mês"), col(h, "Ano"), col(h, "Classificação")];
+    const colsRadar = (h) => [col(h, "Nº Ligação"), col(h, "Data Crédito"), col(h, "Val. Autenticado"), col(h, "Zona (Localidade)"), col(h, "Situação Pagto"), col(h, "Cliente"), col(h, "Mês"), col(h, "Ano"), col(h, "Classificação"), col(h, "Nº Nota")];
 
     /* 1) mês base: quem pagou (chave ligação|cliente) */
     const hA = aBase.h.cab, iL = col(hA, "Nº Ligação"), iMes = col(hA, "Mês"), iAno = col(hA, "Ano"), iV = col(hA, "Vencimento"), iDc = col(hA, "Data Crédito"),
@@ -222,7 +226,7 @@
         const k = String(f[jL]).trim(), o = base.get(k); if (!o) return;
         const va = num(f[jVa]); if (!VALIDO.has(String(f[jS]).trim().toLowerCase()) || !(va > 0)) return;
         nomeDif(o, f[jCli]);
-        const dc = data(f[jDc]); if (dc > corte) corte = dc;
+        const dc = data(f[jDc]); if (dc > corte && dc <= hoje) corte = dc; // créditos com data futura não mexem na data de corte
         if (a.mes === C && dc.slice(0, 7) === C) pagouMes.add(k);
         if (p2(+f[jMes]) + "/" + String(f[jAno]).trim() === refC) pagoRef.set(k, (pagoRef.get(k) || 0) + va);
       }, avanca("Lendo a arrecadação de " + MESES[+a.mes.slice(5) - 1] + "..."));
@@ -306,7 +310,7 @@
       ] : [{ id: "D", nome: "Pagou em " + NM[m1] + " e não pagou em " + NM[m2], t: (p) => p[m1] && !p[m2] }];
       const rows = [];
       // recuperação (só com 3 meses): quem pagou em M-2 e não pagou em M-1, e o que fez em M
-      const rec = n === 3 ? { n0: 0, pag1: 0, n1: 0, g: [0, 0, 0, 0], v: [0, 0, 0, 0] } : null; // g: recuperou, pagou parte, não pagou, sem débito
+      const rec = n === 3 ? { n0: 0, pag1: 0, n1: 0, g: [0, 0, 0, 0], v: [0, 0, 0, 0], lista: [] } : null; // g: recuperou, pagou parte, não pagou, sem débito
       for (const [l, o] of rd) {
         const p = W.map((_, i) => !!(o.pm & (1 << i)));
         const coorte = rec && p[0] && !p[1];
@@ -325,6 +329,8 @@
         if (coorte) {
           rec.n1++; const gi = p[2] ? (deve ? 1 : 0) : (deve ? 2 : 3); rec.g[gi]++;
           rec.v[gi] += gi < 2 ? o.rp : gi === 2 ? Math.max(sd, aberto) : 0;
+          // lista de quem pagou pendências no mês (recuperou = 0, pagou parte = 1)
+          if (gi < 2) rec.lista.push({ l, c: o.c, z: o.z, k: k || "SEM CATEGORIA", g: gi, nf: o.nfs ? o.nfs.size : 0, v: U.r2(o.rp), sd, tt: o.tt ? 1 : 0 });
         }
         if (!deve || !V.some((v) => v.t(p))) continue; // sem débito vencido: saiu do radar
         let b = 0; V.forEach((v, i) => { if (v.t(p)) b |= 1 << i; });
@@ -371,7 +377,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb4"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb6"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };

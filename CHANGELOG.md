@@ -28,3 +28,6 @@
 - v13 – Sanfonas do radar mostram o Top 10 por faturamento (faturas da janela somadas; exportação traz a lista completa);
   card "Recuperação" com fluxo (Sankey) de quem pagou em M-2 e não pagou em M-1: recuperou, pagou parte, ainda não pagou,
   sem débito vencido, com quantidade e valor recuperado (pagamentos em M de referências anteriores).
+- v14 – Popup dos recuperados (clique nos cards de recuperação): Top 10 por valor recuperado, seletor Recuperaram /
+  Pagaram parte / Todos e download da base (matrícula, nome, cidade, categoria, faturas pagas por NF, valor recuperado,
+  saldo de contas). Data "pagamentos até" não passa de hoje (o arquivo traz créditos com data futura).

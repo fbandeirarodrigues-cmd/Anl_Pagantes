@@ -87,6 +87,16 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rec svg text{font:12px var(--body);fill:var(--ink)}.rec svg text.b{font-weight:700}.rec svg text.m{fill:var(--muted);font-size:11px}
 .rec svg .lk{opacity:.3;transition:opacity .15s}.rec svg .lk:hover{opacity:.55}
 @media (max-width:760px){.rec{grid-template-columns:1fr}}
+.rec button.tt{text-align:left;font:inherit;color:inherit;background:#fff;cursor:pointer;width:100%}
+.rec button.tt:hover{background:var(--tint)}.rec .tt .ab{font-size:11px;font-weight:600;color:var(--blue);margin-top:2px}
+/* Popup dos recuperados */
+.dlg{border:0;border-radius:12px;padding:0;width:min(980px,calc(100vw - 32px));max-height:calc(100vh - 48px);box-shadow:0 20px 60px rgba(5,5,13,.35)}
+.dlg::backdrop{background:rgba(5,5,13,.45)}
+.dlg .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px 6px}
+.dlg .dh h2{font-family:var(--display);font-size:17px;margin:0;color:var(--marinho)}.dlg .dh .note{color:var(--muted);font-size:12px;margin-top:2px}
+.dlg .x{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);padding:2px 6px}.dlg .x:hover{color:var(--ink)}
+.dlg .db{padding:0 18px 16px}.dlg .tools{margin:8px 0 12px}
+.dlg table{min-width:0;font-size:13px}.dlg th{white-space:normal}.dlg td.cli b{font-weight:600}
 @media (max-width:980px){.rcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pbar{flex-basis:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
 .pbar[hidden]{display:none}
@@ -285,6 +295,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <div class="rcards" id="rcards"></div>
   <div class="card rec" id="rrec" hidden></div>
   <div id="rviews"></div>
+  <dialog class="dlg" id="dlgRec" aria-labelledby="dlgRecH"><div class="dh"><div><h2 id="dlgRecH">Clientes recuperados</h2><div class="note" id="dlgRecN"></div></div><button type="button" class="x" id="dlgRecX" aria-label="Fechar">×</button></div>
+  <div class="db"><div class="tools"><button type="button" class="chip" data-rg="0">Recuperaram</button><button type="button" class="chip" data-rg="1">Pagaram parte</button><button type="button" class="chip" data-rg="2">Todos</button><span class="sp"></span><button type="button" class="xbtn" id="dlgRecXl">Baixar base de clientes (Excel)</button></div>
+  <div class="tw"><table><thead><tr><th>#</th><th>Matrícula</th><th>Nome</th><th>Cidade</th><th>Categoria</th><th class="num">Faturas pagas (NF)</th><th class="num">Valor recuperado</th><th class="num">Saldo de contas vencido</th></tr></thead><tbody id="dlgRecB"></tbody></table></div>
+  <div class="msg" id="dlgRecM" role="status"></div></div></dialog>
 </section>
 <h2 class="sec" id="detH">Detalhe da fatura <span data-p="ciclo">11/26</span> · clientes que pagaram em <span data-p="mesBase">outubro</span></h2>
 
@@ -402,10 +416,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=14"></script>
-<script src="assets/pasta-conectada.js?v=14"></script>
-<script src="assets/bases-excel.js?v=14"></script>
-<script src="assets/bases-brutas.js?v=14"></script>
+<script src="assets/xlsx_mini.js?v=16"></script>
+<script src="assets/pasta-conectada.js?v=16"></script>
+<script src="assets/bases-excel.js?v=16"></script>
+<script src="assets/bases-brutas.js?v=16"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -643,10 +657,36 @@ function drawRec(){
     yl+=h;yr+=hr+gap;});
   const ln=`<rect x="${x1}" y="${top}" width="${nw}" height="${H}" rx="2" fill="var(--marinho)"/><text x="${x1-8}" y="${top+H/2-8}" text-anchor="end" class="b">Não pagaram em ${a1}</text><text x="${x1-8}" y="${top+H/2+8}" text-anchor="end">${nf.format(R.n1)} clientes</text><text x="${x1-8}" y="${top+H/2+23}" text-anchor="end" class="m">${pct(R.n1,R.n0)} dos que pagaram em ${ABM[+RD.meses[0].slice(5)-1]}</text>`;
   el.innerHTML=`<div class="hd"><h2>Recuperação em ${esc(m2)}</h2><div class="note">Dos ${nf.format(R.n0)} clientes que pagaram em ${esc(m0)}, ${nf.format(R.n1)} não pagaram em ${esc(m1)}. Veja o que cada um fez em ${esc(m2)}. Valor recuperado = pagamentos em ${esc(m2)} de referências anteriores (pendências).</div></div>
-<div class="tl"><div class="tt"><div class="l">Recuperados</div><div class="v">${nf.format(R.g[0])}</div><div class="s">${pct(R.g[0],R.n1)} de quem não pagou em ${a1} · ${mi(R.v[0])}</div></div>
-<div class="tt v"><div class="l">Valor recuperado em ${a2}</div><div class="v">${mi(R.v[0]+R.v[1])}</div><div class="s">${nf.format(R.g[0]+R.g[1])} clientes pagaram pendências (inclui quem pagou parte)</div></div></div>
+<div class="tl"><button type="button" class="tt" data-recg="0"${R.lista?'':' disabled'}><div class="l">Recuperados</div><div class="v">${nf.format(R.g[0])}</div><div class="s">${pct(R.g[0],R.n1)} de quem não pagou em ${a1} · ${mi(R.v[0])}</div>${R.lista?'<div class="ab">Ver Top 10 e baixar a base ›</div>':''}</button>
+<button type="button" class="tt v" data-recg="2"${R.lista?'':' disabled'}><div class="l">Valor recuperado em ${a2}</div><div class="v">${mi(R.v[0]+R.v[1])}</div><div class="s">${nf.format(R.g[0]+R.g[1])} clientes pagaram pendências (inclui quem pagou parte)</div>${R.lista?'<div class="ab">Ver Top 10 e baixar a base ›</div>':''}</button></div>
 <svg viewBox="0 0 ${W} ${H+top*2}" role="img" aria-label="Fluxo de recuperação: ${G.map((g,i)=>g[0]+' '+R.g[i]).join(', ')}">${lk}${ln}${nd}${lb}</svg>`;
 }
+let RECG=0;const RECN=['Recuperaram','Pagaram parte','Todos'];
+function recLista(){const L=(RD&&RD.rec&&RD.rec.lista)||[];return (RECG===2?L:L.filter(r=>r.g===RECG)).slice().sort((a,b)=>b.v-a.v);}
+function drawDlgRec(){
+  const L=recLista(),a2=RD.nomes[2],tot=L.reduce((s,r)=>s+r.v,0);
+  document.querySelectorAll('[data-rg]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rg===RECG));
+  $('dlgRecH').textContent=RECG===1?'Pagaram parte das pendências em '+a2:RECG===2?'Pagaram pendências em '+a2:'Clientes recuperados em '+a2;
+  $('dlgRecN').textContent='Top 10 por valor recuperado entre '+nf.format(L.length)+' clientes · '+brl(tot)+' recuperados. Faturas pagas = notas fiscais (mensal e avulsa) de referências anteriores pagas em '+a2+'; parcelas entram no valor.';
+  $('dlgRecB').innerHTML=L.slice(0,10).map((r,i)=>`<tr><td class="num" style="color:var(--muted)">${i+1}</td><td>${esc(r.l)}</td><td class="cli"><b>${esc(r.c)}</b>${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${esc(r.k)}</td><td class="num">${nf.format(r.nf)}</td><td class="num"><b>${brl(r.v)}</b></td><td class="num">${RD.temSdc?brl(r.sd):'—'}</td></tr>`).join('')||'<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente.</td></tr>';
+  $('dlgRecM').textContent='';
+}
+function abreRec(g){RECG=g;drawDlgRec();const d=$('dlgRec');if(d.showModal)d.showModal();else d.setAttribute('open','');}
+function exportRec(){
+  const L=recLista(),m=$('dlgRecM'),a2=RD.nomes[2];
+  try{
+    const header=['Ranking (valor recuperado)','Matrícula','Nome','Cidade','Categoria','Situação em '+a2,'Faturas pagas (NF)','Valor recuperado total (R$)','Saldo de contas vencido (R$)','Possível troca de titular'];
+    const rows=L.map((r,i)=>[i+1,Number(r.l),r.c,r.z,r.k,r.g===0?'Recuperou (sem débito vencido)':'Pagou parte (ainda com débito)',r.nf,r.v,RD.temSdc?r.sd:null,r.tt?'Sim':'']);
+    const nome='recuperados_'+slug(a2)+(RECG===1?'_pagaram_parte':RECG===2?'_todos':'')+'.xlsx';
+    baixar(makeXlsx([{name:RECN[RECG],header,rows,widths:[12,12,40,16,18,30,12,16,16,14],money:[7,8]}]),nome);m.textContent='Arquivo gerado: '+nome;
+  }catch(e){m.textContent='Não foi possível gerar o arquivo agora. Tente novamente.';}
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-recg]');if(t){abreRec(+t.dataset.recg);return;}
+  const g=e.target.closest('[data-rg]');if(g){RECG=+g.dataset.rg;drawDlgRec();return;}
+  if(e.target.id==='dlgRecX'||e.target.id==='dlgRec')$('dlgRec').close();
+  if(e.target.closest('#dlgRecXl'))exportRec();
+});
 function radarLista(i){const st=RS[i],q=st.q;return st.L.filter(r=>(!st.z||r.z===st.z)&&(!q||(r.c+' '+r.l).toLowerCase().includes(q))).sort((a,b)=>(b.ft||0)-(a.ft||0)||b.dv-a.dv);}
 function drawRadar(i){
   const st=RS[i],L=radarLista(i),a=0,ab=m=>ABM[+m.slice(5)-1],TOP=10;
