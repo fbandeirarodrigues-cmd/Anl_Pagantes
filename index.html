@@ -244,6 +244,20 @@ td,th{padding-left:9px;padding-right:9px}
 .accs .def{margin-top:4px}
 .accs>summary::after{content:'▾';color:var(--b700);font-size:16px;transition:transform .15s}
 .accs[open]>summary::after{transform:rotate(180deg)}
+/* botão de abrir/fechar das sanfonas (v22): círculo com seta + tooltip */
+.accs>summary:has(.tg)::after{display:none}
+.accs>summary .acts{display:flex;align-items:center;gap:12px;flex:none}
+.tg{position:relative;flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--b300);background:#fff;color:var(--blue);display:inline-grid;place-items:center;transition:background .15s,border-color .15s,color .15s}
+.tg svg{width:16px;height:16px;transition:transform .2s}
+.accs>summary:hover .tg{border-color:var(--blue)}
+.tg:hover{background:var(--blue);color:#fff}
+.accs[open]>summary .tg svg{transform:rotate(180deg)}
+.tg::after{content:'Clique para abrir';position:absolute;bottom:calc(100% + 8px);right:-6px;z-index:20;background:var(--marinho);color:#fff;font:500 12px var(--body);padding:6px 10px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.tg::before{content:'';position:absolute;bottom:calc(100% + 3px);right:12px;z-index:20;border:5px solid transparent;border-top-color:var(--marinho);border-bottom:0;opacity:0;pointer-events:none;transition:opacity .12s}
+.accs[open]>summary .tg::after{content:'Clique para fechar'}
+.tg:hover::after,.tg:hover::before{opacity:1}
+.rv>summary .rz{margin:8px 0 0}
+@media (max-width:640px){.rv>summary{flex-wrap:wrap}.rv>summary .acts{margin-left:auto}}
 .accs[open]>summary{margin-bottom:12px}
 /* Significado das cores (cores-aguas): marinho = principal · laranja = alerta · ciano = ativo */
 .btn,.xbtn{background:var(--navy)}.btn:hover,.xbtn:hover{background:var(--blue)}
@@ -653,9 +667,8 @@ function usarRadar(R){
   $('rviews').innerHTML=RD.views.map((v,i)=>{
     const st=RS[i],zs=[...new Set(st.L.map(r=>r.z))].sort(),ks=[...new Set(st.L.map(r=>r.k))].sort();
     const zl=zs.map(z=>{const Z=st.L.filter(r=>r.z===z);return `${esc(z)} <b>${nf.format(Z.length)}</b> · ${mi(Z.reduce((a,r)=>a+r.dv,0))}`;}).join(' &nbsp;|&nbsp; ');
-    return `<details class="card full accs rv" id="rv${i}"><summary><div class="sh"><h2>${v.prio?'<span class="tag pr">MAIS PRIORITÁRIO</span>':''}${esc(v.nome)}</h2><div class="ss">${nf.format(st.L.length)} clientes · ${mi(st.dv)} de débito vencido · ${nf.format(st.nRef)} com fatura vencida · ${nf.format(st.gr)} acima de R$ 5 mil</div></div></summary>
-<div class="rz">${zl||'—'}</div>
-<div class="tools"><input type="search" data-rq="${i}" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação"><select data-rzs="${i}" aria-label="Zona"><option value="">Todas as zonas</option>${zs.map(z=>`<option>${esc(z)}</option>`).join('')}</select><select data-rks="${i}" aria-label="Categoria"><option value="">Todas as categorias</option>${ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${nf.format(st.L.filter(r=>r.k===k).length)})</option>`).join('')}</select><span class="sp"></span><button class="xbtn" data-rx="${i}">Exportar em Excel</button></div>
+    return `<details class="card full accs rv" id="rv${i}"><summary><div class="sh"><h2>${v.prio?'<span class="tag pr">MAIS PRIORITÁRIO</span>':''}${esc(v.nome)}</h2><div class="ss">${nf.format(st.L.length)} clientes · ${mi(st.dv)} de débito vencido · ${nf.format(st.nRef)} com fatura vencida · ${nf.format(st.gr)} acima de R$ 5 mil</div><div class="rz">${zl||'—'}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button>${TG()}</div></summary>
+<div class="tools"><input type="search" data-rq="${i}" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação"><select data-rzs="${i}" aria-label="Zona"><option value="">Todas as zonas</option>${zs.map(z=>`<option>${esc(z)}</option>`).join('')}</select><select data-rks="${i}" aria-label="Categoria"><option value="">Todas as categorias</option>${ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${nf.format(st.L.filter(r=>r.k===k).length)})</option>`).join('')}</select></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Cliente</th><th>Nº ligação</th><th>Zona</th><th>Pagou</th>${RD.refs.map(r=>`<th class="num">Fatura ${esc(r)}</th>`).join('')}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
 <div class="more"><span id="rvc${i}"></span></div>
 <div class="msg" id="rvm${i}" role="status"></div></details>`;}).join('');
@@ -764,8 +777,12 @@ function exportRadar(i){
 document.addEventListener('click',e=>{
   const c=e.target.closest('[data-rv]');if(c){const d=$('rv'+c.dataset.rv);d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});return;}
   const p=e.target.closest('[data-rpg]');if(p){const i=+p.dataset.rpg;RS[i].page+=+p.dataset.d;drawRadar(i);return;}
-  const x=e.target.closest('[data-rx]');if(x)exportRadar(+x.dataset.rx);
+  const x=e.target.closest('[data-rx]');if(x){e.preventDefault();exportRadar(+x.dataset.rx);} // botão dentro do summary: não abre/fecha
 });
+// botão de abrir/fechar (seta em círculo + tooltip) em todas as sanfonas
+function TG(){return '<span class="tg" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></span>';}
+function poeTg(){document.querySelectorAll('details.accs>summary').forEach(s=>{if(!s.querySelector('.tg')){const a=document.createElement('div');a.className='acts';a.innerHTML=TG();s.appendChild(a);}});}
+poeTg();
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.rq!=null){const i=+t.dataset.rq;RS[i].q=t.value.trim().toLowerCase();RS[i].page=0;drawRadar(i);}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rzs!=null){const i=+t.dataset.rzs;RS[i].z=t.value;RS[i].page=0;drawRadar(i);}
   if(t.dataset.rks!=null){const i=+t.dataset.rks;RS[i].k=t.value;RS[i].page=0;drawRadar(i);}});

@@ -43,3 +43,6 @@
 - v19 – Sankey: "Sem débito vencido" em Azul Mar `#0027BD`. Novo padrão institucional (skill `padrao-aegea`: paleta, regras, submarcas, grafismos) e os 10 ícones Aegea em `assets/padrao-aegea/icones/`.
 - v20 – Painel inteiro no padrão institucional: Azul Mar `#0027BD` (principal), Azul Mar – Sombra `#111799` (cabeçalho/botões), Turquesa Rio `#17E3CB` (ativo), Laranja-da-Baía `#FE952B` (alerta), neutros Cinza 1/3/4; Excel exportado com cabeçalho Azul Mar. Verde de "Recuperaram" e laranja escuro de texto (`#C2560C`) mantidos por legibilidade.
 - v21 – Corrige o tooltip do Sankey que não aparecia online: o cache do navegador guardava o cálculo antigo (sem `rec.cat`). Versão do cache `bb8` → `bb9`; regra registrada no CLAUDE.md.
+- v22 – Sanfonas: botão de abrir/fechar em círculo com seta e tooltip ("Clique para abrir" / "Clique para fechar") em todas;
+  no radar, o resumo por zona aparece com a sanfona fechada, o "Exportar em Excel" sobe para a linha do título e
+  busca/zona/categoria só aparecem ao abrir.
