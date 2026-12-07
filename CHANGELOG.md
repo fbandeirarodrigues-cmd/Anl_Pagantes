@@ -39,3 +39,4 @@
   o restante fica no saldo e na nova coluna "Contas vencidas" (Contas_por_cliente do Saldo de contas). CONFERIR BAIXA
   junto do saldo.
 - v17 – Filtro de categoria em todas as sanfonas do radar (com a contagem de clientes por categoria); vale para o Top 10 e a exportação.
+- v18 – Sankey da recuperação: "Sem débito vencido" no topo e em azul-marinho; tooltip ao passar o mouse nas barras e fluxos com o resumo por categoria (clientes | contas vencidas | débito vencido). Resumo calculado em `bases-brutas.js` (`rec.cat`), sem dados no HTML.

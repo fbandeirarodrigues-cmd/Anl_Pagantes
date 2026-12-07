@@ -310,7 +310,7 @@
       ] : [{ id: "D", nome: "Pagou em " + NM[m1] + " e não pagou em " + NM[m2], t: (p) => p[m1] && !p[m2] }];
       const rows = [];
       // recuperação (só com 3 meses): quem pagou em M-2 e não pagou em M-1, e o que fez em M
-      const rec = n === 3 ? { n0: 0, pag1: 0, np1: 0, n1: 0, g: [0, 0, 0, 0], v: [0, 0, 0, 0], lista: [] } : null; // g: recuperou, pagou parte, não pagou, sem débito
+      const rec = n === 3 ? { n0: 0, pag1: 0, np1: 0, n1: 0, g: [0, 0, 0, 0], v: [0, 0, 0, 0], cat: [{}, {}, {}, {}], lista: [] } : null; // g: recuperou, pagou parte, não pagou, sem débito
       for (const [l, o] of rd) {
         const p = W.map((_, i) => !!(o.pm & (1 << i)));
         const coorte = rec && p[0] && !p[1];
@@ -330,6 +330,11 @@
         if (coorte) {
           rec.n1++; const gi = p[2] ? (deve ? 1 : 0) : (deve ? 2 : 3); rec.g[gi]++;
           rec.v[gi] += gi < 2 ? o.rp : gi === 2 ? Math.max(sd, aberto) : 0;
+          { // resumo por categoria de cada grupo (tooltip do Sankey): clientes, contas vencidas e débito vencido
+            const ck = k || "SEM CATEGORIA", ct = rec.cat[gi][ck] || (rec.cat[gi][ck] = [0, 0, 0]);
+            ct[0]++;
+            if (deve) { ct[1] += sd > 0 ? Math.round(s0.nc) : fr.filter((f) => f[3] === 0).length; ct[2] += Math.max(sd, aberto); }
+          }
           // lista de quem pagou pendências no mês (recuperou = 0, pagou parte = 1)
           // ra = referências da janela vencidas e em aberto [ciclo, valor]; ou = outras contas vencidas (Saldo de contas além dessas)
           if (gi < 2) rec.lista.push({ l, c: o.c, z: o.z, k: k || "SEM CATEGORIA", g: gi, nf: o.nfs ? o.nfs.size : 0, v: U.r2(o.rp), sd, tt: o.tt ? 1 : 0,

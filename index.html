@@ -87,8 +87,20 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rec .tot{font-size:12px;color:var(--muted)}.rec .tot b{color:var(--ink);font-variant-numeric:tabular-nums}
 .rec svg{width:100%;height:auto;display:block;overflow:visible}
 .rec svg text{font:12px var(--body);fill:var(--ink)}.rec svg text.b{font-weight:700}.rec svg text.m{fill:var(--muted);font-size:11px}
+.rec svg [data-sg]{cursor:default}
 .rec svg .lk{opacity:.3;transition:opacity .15s}.rec svg .lk:hover{opacity:.55}
 @media (max-width:760px){.rec{grid-template-columns:1fr}}
+/* tooltip do Sankey */
+#sgtip{position:fixed;z-index:50;pointer-events:none;background:var(--preto);color:#fff;border:1px solid var(--azul);border-radius:8px;padding:10px 12px;font-size:12px;box-shadow:0 8px 24px rgba(5,5,13,.35);max-width:420px}
+#sgtip[hidden]{display:none}
+#sgtip h4{margin:0 0 2px;font-size:13px;font-family:var(--display)}#sgtip .sb{color:#C9D6E3;margin-bottom:6px}
+#sgtip table{min-width:0;width:100%;border-collapse:collapse;font-size:12px;background:transparent}
+#sgtip th{background:none;color:#9fb3cc;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;text-align:right;padding:2px 0 3px 12px;border-bottom:1px solid var(--azul);white-space:nowrap}
+#sgtip th:first-child,#sgtip td:first-child{text-align:left;padding-left:0}
+#sgtip td{color:#fff;background:none;border:0;padding:2px 0 2px 12px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#sgtip td:first-child{white-space:normal;max-width:170px}
+#sgtip tr,#sgtip tr:hover,#sgtip tr td,#sgtip tr:hover td,#sgtip tbody tr:nth-child(even),#sgtip tbody tr:nth-child(even) td{background:transparent!important}
+#sgtip tr.t td{border-top:1px solid var(--azul);font-weight:700;padding-top:4px}
 .rec button.tt{text-align:left;font:inherit;color:inherit;background:#fff;cursor:pointer;width:100%}
 .rec button.tt:hover{background:var(--tint)}.rec .tt .ab{font-size:11px;font-weight:600;color:var(--blue);margin-top:2px}
 /* Popup dos recuperados */
@@ -296,6 +308,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <div class="note" id="rnote"></div>
   <div class="rcards" id="rcards"></div>
   <div class="card rec" id="rrec" hidden></div>
+  <div id="sgtip" role="tooltip" hidden></div>
   <div id="rviews"></div>
   <dialog class="dlg" id="dlgRec" aria-labelledby="dlgRecH"><div class="dh"><div><h2 id="dlgRecH">Clientes recuperados</h2><div class="note" id="dlgRecN"></div></div><button type="button" class="x" id="dlgRecX" aria-label="Fechar">×</button></div>
   <div class="db"><div class="tools"><button type="button" class="chip" data-rg="0">Recuperaram</button><button type="button" class="chip" data-rg="1">Pagaram parte</button><button type="button" class="chip" data-rg="2">Todos</button><span class="sp"></span><button type="button" class="xbtn" id="dlgRecXl">Baixar base de clientes (Excel)</button></div>
@@ -418,10 +431,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=20"></script>
-<script src="assets/pasta-conectada.js?v=20"></script>
-<script src="assets/bases-excel.js?v=20"></script>
-<script src="assets/bases-brutas.js?v=20"></script>
+<script src="assets/xlsx_mini.js?v=21"></script>
+<script src="assets/pasta-conectada.js?v=21"></script>
+<script src="assets/bases-excel.js?v=21"></script>
+<script src="assets/bases-brutas.js?v=21"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -653,15 +666,15 @@ function usarRadar(R){
 function drawRec(){
   const el=$('rrec'),R=RD.rec;if(!R||!R.n1){el.hidden=true;return;}
   el.hidden=false;const [m0,m1,m2]=RD.nomes,a1=ABM[+RD.meses[1].slice(5)-1],a2=ABM[+RD.meses[2].slice(5)-1];
-  const G=[['Recuperaram','pagaram em '+a2+' e estão sem débito vencido','#16a34a'],['Pagaram parte','pagaram em '+a2+', mas ainda têm débito vencido','#16a5b8'],['Ainda não pagaram','sem pagamento em '+a2+' e com débito vencido','#E8710A'],['Sem débito vencido','não pagaram, mas não têm conta vencida','#94a3b8']];
+  const G=[['Recuperaram','pagaram em '+a2+' e estão sem débito vencido','#16a34a'],['Pagaram parte','pagaram em '+a2+', mas ainda têm débito vencido','#16a5b8'],['Ainda não pagaram','sem pagamento em '+a2+' e com débito vencido','#E8710A'],['Sem débito vencido','não pagaram, mas não têm conta vencida','#1A2740']];
   const W=700,H=168,top=6,x1=196,x2=470,nw=10,gap=8,ok=G.map((g,i)=>R.g[i]>0);
   const k=(H-gap*(ok.filter(Boolean).length-1))/R.n1;let yl=top,yr=top,lk='',nd='',lb='';
-  G.forEach((g,i)=>{if(!ok[i])return;const h=Math.max(2,R.g[i]*(H/R.n1)),hr=Math.max(2,R.g[i]*k),xm=(x1+nw+x2)/2;
+  [3,0,1,2].forEach(i=>{const g=G[i];if(!ok[i])return;const h=Math.max(2,R.g[i]*(H/R.n1)),hr=Math.max(2,R.g[i]*k),xm=(x1+nw+x2)/2;
     const val=i<2?mi(R.v[i])+' pagos':i===2?mi(R.v[i])+' vencido':'';
     const tip=`${g[0]}: ${nf.format(R.g[i])} clientes (${pct(R.g[i],R.n1)})${val?' · '+val:''} · ${g[1]}`;
-    lk+=`<path class="lk" fill="${g[2]}" d="M${x1+nw},${yl} C${xm},${yl} ${xm},${yr} ${x2},${yr} L${x2},${yr+hr} C${xm},${yr+hr} ${xm},${yl+h} ${x1+nw},${yl+h} Z"><title>${esc(tip)}</title></path>`;
-    nd+=`<rect x="${x2}" y="${yr}" width="${nw}" height="${hr}" rx="2" fill="${g[2]}"><title>${esc(tip)}</title></rect>`;
-    const cy=yr+hr/2;lb+=`<text x="${x2+nw+8}" y="${cy-2}" class="b">${g[0]} · ${nf.format(R.g[i])} <tspan class="m" dx="2">(${pct(R.g[i],R.n1)})</tspan></text><text x="${x2+nw+8}" y="${cy+12}" class="m">${esc(val||g[1])}</text>`;
+    lk+=`<path class="lk" data-sg="${i}" fill="${g[2]}" d="M${x1+nw},${yl} C${xm},${yl} ${xm},${yr} ${x2},${yr} L${x2},${yr+hr} C${xm},${yr+hr} ${xm},${yl+h} ${x1+nw},${yl+h} Z">${R.cat?'':`<title>${esc(tip)}</title>`}</path>`;
+    nd+=`<rect data-sg="${i}" x="${x2}" y="${yr}" width="${nw}" height="${hr}" rx="2" fill="${g[2]}">${R.cat?'':`<title>${esc(tip)}</title>`}</rect>`;
+    const cy=yr+hr/2;lb+=`<text data-sg="${i}" x="${x2+nw+8}" y="${cy-2}" class="b">${g[0]} · ${nf.format(R.g[i])} <tspan class="m" dx="2">(${pct(R.g[i],R.n1)})</tspan></text><text x="${x2+nw+8}" y="${cy+12}" class="m">${esc(val||g[1])}</text>`;
     yl+=h;yr+=hr+gap;});
   const ln=`<rect x="${x1}" y="${top}" width="${nw}" height="${H}" rx="2" fill="var(--marinho)"/><text x="${x1-8}" y="${top+H/2-8}" text-anchor="end" class="b">Não pagaram em ${a1}</text><text x="${x1-8}" y="${top+H/2+8}" text-anchor="end">${nf.format(R.n1)} clientes</text><text x="${x1-8}" y="${top+H/2+23}" text-anchor="end" class="m">${pct(R.n1,R.n0)} dos que pagaram em ${ABM[+RD.meses[0].slice(5)-1]}</text>`;
   el.innerHTML=`<div class="hd"><h2>Recuperação em ${esc(m2)}</h2><div class="note">Dos ${nf.format(R.n0)} clientes que pagaram em ${esc(m0)}, ${nf.format(R.n1)} não pagaram em ${esc(m1)}. Veja o que cada um fez em ${esc(m2)}. Valor recuperado = pagamentos em ${esc(m2)} de referências anteriores (pendências).</div></div>
@@ -670,6 +683,27 @@ function drawRec(){
 <div class="tot">Total recuperado em ${a2}<br><b>${nf.format(R.g[0]+R.g[1])} | ${mi(R.v[0]+R.v[1])}</b></div></div>
 <svg viewBox="0 0 ${W} ${H+top*2}" role="img" aria-label="Fluxo de recuperação: ${G.map((g,i)=>g[0]+' '+R.g[i]).join(', ')}">${lk}${ln}${nd}${lb}</svg>`;
 }
+/* Tooltip do Sankey: resumo por categoria (clientes | contas vencidas | débito vencido) */
+(function(){
+  const tip=document.getElementById('sgtip'),el=document.getElementById('rrec');let atual=-1;
+  const nz=(n,f)=>n?f(n):'—';
+  function monta(i){
+    const R=RD&&RD.rec;if(!R||!R.cat)return '';
+    const nomes=['Recuperaram','Pagaram parte','Ainda não pagaram','Sem débito vencido'];
+    const rows=Object.entries(R.cat[i]).sort((a,b)=>b[1][0]-a[1][0]||a[0].localeCompare(b[0]));
+    const T=rows.reduce((s,r)=>[s[0]+r[1][0],s[1]+r[1][1],s[2]+r[1][2]],[0,0,0]);
+    const l=r=>`<td>${nf.format(r[0])}</td><td>${nz(r[1],x=>nf.format(x))}</td><td>${nz(r[2],x=>brl(x))}</td>`;
+    return `<h4>${nomes[i]} · ${nf.format(R.g[i])} clientes (${pct(R.g[i],R.n1)})</h4><div class="sb">Por categoria</div>
+<table><thead><tr><th>Categoria</th><th>Clientes</th><th>Contas vencidas</th><th>Débito vencido</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td>${l(v)}</tr>`).join('')}<tr class="t"><td>Total</td>${l(T)}</tr></tbody></table>`;
+  }
+  function pos(e){const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+16,y=e.clientY+16;
+    if(x+w>innerWidth-8)x=e.clientX-w-16;if(y+h>innerHeight-8)y=Math.max(8,innerHeight-h-8);tip.style.left=Math.max(8,x)+'px';tip.style.top=y+'px';}
+  el.addEventListener('mousemove',e=>{const t=e.target.closest('[data-sg]');
+    if(!t){tip.hidden=true;atual=-1;return;}
+    const i=+t.dataset.sg;if(i!==atual){const h=monta(i);if(!h){tip.hidden=true;return;}tip.innerHTML=h;atual=i;}
+    tip.hidden=false;pos(e);});
+  el.addEventListener('mouseleave',()=>{tip.hidden=true;atual=-1;});
+})();
 let RECG=0;const RECN=['Recuperaram','Pagaram parte','Todos'];
 function recLista(){const L=(RD&&RD.rec&&RD.rec.lista)||[];return (RECG===2?L:L.filter(r=>r.g===RECG)).slice().sort((a,b)=>b.v-a.v);}
 function drawDlgRec(){
