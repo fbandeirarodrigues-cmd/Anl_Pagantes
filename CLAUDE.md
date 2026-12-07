@@ -11,7 +11,8 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
   Aviso de atualização no topo (`#atual`, `avisoAtual()` a partir de `D.per.arqs`: arr/fat/sdc): verde = 3 bases de hoje, laranja piscando = desatualizadas.
   Sanfonas (v22): `poeTg()` põe o botão de abrir/fechar (`.tg`, tooltip em CSS) em todo `details.accs>summary`; no radar o `.acts` do summary já traz Excel + `TG()` (clique no Excel usa preventDefault para não abrir/fechar).
   Radar (v12, visões exclusivas na v23): `resumo.R` (meses, refs, views {id, nome, pat, desc, ex, exN}, rows com bit `b` da visão e `pm` dos meses pagos), desenhado por `usarRadar` em sanfonas (Top 10 por `ft`), e `R.rec` (coorte de recuperação) no Sankey de `drawRec`.
-  Janela = 3 últimos meses de arrecadação; detalhe do ciclo usa B = mês mais antigo da janela, C = B + 1. Regras em docs/REGRAS.md.
+  Janela = 3 últimos meses de arrecadação; detalhe do ciclo usa B = mês de comparação (padrão: o mais antigo da janela; escolhido no seletor `#segBase`, `montar(..., {base})`, `per.bases`/`per.base`), C = B + 1. O radar não depende de B (REFS a partir de W[0] + 1). Regras em docs/REGRAS.md.
+  Abas (v24): `#abas` + `main .aba[data-aba]` (radar, rec, det, par), `mostraAba()`; cada aba abre com uma faixa `.intro`. Cache IndexedDB por mês: slot `bb:<base>`.
   Fonte secundária: o Excel do acompanhamento, lido por `assets/bases-excel.js`
   (colunas da aba Acompanhamento pela posição gravada em build_excel.py: B lig, C cliente, D zona, S VL_FAT,
   T venc, U conclusão, W situação, X pago, Y saldo, Z dias, AC sit. lig., AD categoria, AE..AJ SDC; o cabeçalho

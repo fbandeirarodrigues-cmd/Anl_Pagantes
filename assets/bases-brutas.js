@@ -154,20 +154,23 @@
     // janela: até 3 meses seguidos de arrecadação, terminando no mais recente (M)
     const W = [id.arr[id.arr.length - 1].mes];
     while (W.length < 3 && id.arr.some((x) => x.mes === mesAnt(W[0]))) W.unshift(mesAnt(W[0]));
-    const B = W[0], C = mesSeg(B), FC = id.fat.filter((x) => x.ciclo === C);
-    if (!FC.length) throw new Error("falta a Fatura de ciclo " + C.slice(5) + "-" + C.slice(0, 4) + " (ciclo seguinte a " + MESES[+B.slice(5) - 1] + ", mês mais antigo da arrecadação)");
+    // mês de comparação (B) do detalhe: qualquer mês da janela que tenha a Fatura do ciclo seguinte (C = B + 1). Padrão = o mais antigo.
+    const Bs = W.filter((m) => id.fat.some((x) => x.ciclo === mesSeg(m)));
+    if (!Bs.length) { const C0 = mesSeg(W[0]); throw new Error("falta a Fatura de ciclo " + C0.slice(5) + "-" + C0.slice(0, 4) + " (ciclo seguinte a " + MESES[+W[0].slice(5) - 1] + ", mês mais antigo da arrecadação)"); }
+    const B = Bs.includes(op.base) ? op.base : Bs[0], C = mesSeg(B), FC = id.fat.filter((x) => x.ciclo === C);
     const F = FC[0];
     const aBase = id.arr.find((x) => x.mes === B);
     const aAtu = id.arr.find((x) => x.mes === C), aDep = id.arr.filter((x) => x.mes >= C);
-    // ciclos de fatura usados no radar: do ciclo C em diante (no máximo 3)
-    const REFS = [...new Set(id.fat.map((x) => x.ciclo))].filter((c) => c >= C).slice(0, 3);
+    const aPre = id.arr.filter((x) => W.includes(x.mes) && x.mes < B); // meses da janela antes de B: lidos só para o radar
+    // ciclos de fatura usados no radar: do ciclo seguinte ao 1º mês da janela em diante (no máximo 3); não dependem de B
+    const REFS = [...new Set(id.fat.map((x) => x.ciclo))].filter((c) => c >= mesSeg(W[0])).slice(0, 3);
     const fatArqs = id.fat.filter((x) => REFS.includes(x.ciclo));
     let S = id.sdc[0] || null;
 
     const hojeD = op.hoje || new Date(), hoje = hojeD.getFullYear() + "-" + p2(hojeD.getMonth() + 1) + "-" + p2(hojeD.getDate());
     const mC = +C.slice(5), aC = +C.slice(0, 4), mB = +B.slice(5), aB = +B.slice(0, 4), refC = p2(mC) + "/" + aC, ini = C + "-01";
-    const blobs = { base: await arquivo(aBase.it), dep: await Promise.all(aDep.map((x) => arquivo(x.it))), fat: await Promise.all(fatArqs.map((x) => arquivo(x.it))), sdc: S ? await Promise.resolve().then(() => arquivo(S.it)).catch(() => null) : null };
-    const total = blobs.base.size + blobs.dep.reduce((a, b) => a + b.size, 0) + blobs.fat.reduce((a, b) => a + b.size, 0) + (blobs.sdc ? blobs.sdc.size : 0) || 1;
+    const blobs = { pre: await Promise.all(aPre.map((x) => arquivo(x.it))), base: await arquivo(aBase.it), dep: await Promise.all(aDep.map((x) => arquivo(x.it))), fat: await Promise.all(fatArqs.map((x) => arquivo(x.it))), sdc: S ? await Promise.resolve().then(() => arquivo(S.it)).catch(() => null) : null };
+    const total = blobs.pre.reduce((a, b) => a + b.size, 0) + blobs.base.size + blobs.dep.reduce((a, b) => a + b.size, 0) + blobs.fat.reduce((a, b) => a + b.size, 0) + (blobs.sdc ? blobs.sdc.size : 0) || 1;
     let feito = 0; const avanca = (t) => (l) => prog(t, Math.min(0.99, (feito + l) / total));
 
     /* radar: todos os pagantes da Leste na janela. Cada pagamento conta só no arquivo do seu mês (evita duplicar). */
@@ -193,6 +196,12 @@
     };
     const colsRadar = (h) => [col(h, "Nº Ligação"), col(h, "Data Crédito"), col(h, "Val. Autenticado"), col(h, "Zona (Localidade)"), col(h, "Situação Pagto"), col(h, "Cliente"), col(h, "Mês"), col(h, "Ano"), col(h, "Classificação"), col(h, "Nº Nota")];
 
+    /* 0) meses da janela antes do mês de comparação: só o radar */
+    for (let j = 0; j < aPre.length; j++) {
+      const a = aPre[j], cr = colsRadar(a.h.cab);
+      await lerCsv(blobs.pre[j], a.h, (f) => radar(f, cr, a.mes), avanca("Lendo a arrecadação de " + MESES[+a.mes.slice(5) - 1] + "..."));
+      feito += blobs.pre[j].size;
+    }
     /* 1) mês base: quem pagou (chave ligação|cliente) */
     const hA = aBase.h.cab, iL = col(hA, "Nº Ligação"), iMes = col(hA, "Mês"), iAno = col(hA, "Ano"), iV = col(hA, "Vencimento"), iDc = col(hA, "Data Crédito"),
       iVa = col(hA, "Val. Autenticado"), iZ = col(hA, "Zona (Localidade)"), iCl = col(hA, "Classificação"), iCli = col(hA, "Cliente"), iT = col(hA, "Tipo Fatura"), iS = col(hA, "Situação Pagto");
@@ -371,8 +380,10 @@
       corte: corte ? br(corte).slice(0, 5) : "", corteAno: br(corte),
       diaPos: corte ? br(new Date(Date.parse(corte + "T00:00:00Z") + 86400000).toISOString().slice(0, 10)).slice(0, 5) : "",
       sdcData: S ? sdcData : "", sdcDia: S ? sdcData.slice(0, 5) : "",
-      fontes: [aBase.it.nome, ...aDep.map((a) => a.it.nome), ...fatArqs.map((x) => x.it.nome)].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()),
+      fontes: [...aPre.map((a) => a.it.nome), aBase.it.nome, ...aDep.map((a) => a.it.nome), ...fatArqs.map((x) => x.it.nome)].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()),
       semMesAtual: !aAtu, sdcMotivo,
+      // meses que podem ser escolhidos como comparação no detalhe (B → fatura B + 1)
+      base: B, bases: Bs.map((m) => { const c = mesSeg(m); return { mes: m, nome: MESES[+m.slice(5) - 1], ab: AB[+m.slice(5) - 1], ciclo: c.slice(5) + "/" + c.slice(2, 4), abC: AB[+c.slice(5) - 1] }; }),
       // datas dos arquivos (modificação), para o aviso "bases atualizadas hoje?"; diario = precisa ser de hoje
       // 3 bases do dia: arrecadação do mês, faturamento (prévia) do ciclo mais recente e saldo de contas
       arqs: (() => {
@@ -399,7 +410,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb10"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb11"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };

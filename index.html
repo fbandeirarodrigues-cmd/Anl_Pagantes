@@ -119,6 +119,7 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .dlg table{min-width:0;font-size:12.5px}.dlg th,.dlg td{padding-left:8px;padding-right:8px}.dlg th{white-space:normal}.dlg td.cli b{font-weight:600}
 @media (max-width:1200px){.rcards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:980px){.rcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.rcards{grid-template-columns:1fr}}
 .pbar{flex-basis:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
 .pbar[hidden]{display:none}
 .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#17E3CB,#9DEEE7);border-radius:999px;transition:width .2s}
@@ -251,6 +252,34 @@ td,th{padding-left:9px;padding-right:9px}
 .accs .def{margin-top:4px}
 .accs>summary::after{content:'▾';color:var(--b700);font-size:16px;transition:transform .15s}
 .accs[open]>summary::after{transform:rotate(180deg)}
+/* abas (v24): menu logo abaixo do cabeçalho, como um sumário do relatório */
+.abas{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;box-shadow:0 2px 8px rgba(17,23,153,.06)}
+.abas[hidden]{display:none}
+.abas .in{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.abas button{flex:none;border:0;background:none;font:600 15px var(--body);color:var(--azul-claro);padding:16px 18px 13px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.abas button:hover{color:var(--blue);background:var(--tint)}
+.abas button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.abas button[hidden]{display:none}
+.abas .n{font-size:11px;font-weight:700;background:var(--tint);color:var(--blue);border-radius:999px;padding:2px 8px}
+.abas button[aria-selected=true] .n{background:var(--blue);color:#fff}
+.aba[hidden]{display:none!important}
+/* faixa de abertura de cada análise: deixa clara a troca de assunto */
+.intro{display:flex;gap:16px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:12px;padding:16px 20px;margin:0 0 18px}
+.intro .ic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 18px var(--display)}
+.intro .tx{min-width:0;flex:1}
+.intro h2{font:700 22px var(--display);color:var(--blue);margin:0 0 4px}
+.intro p{margin:0;color:var(--ink);font-size:14px}
+.intro .meta{margin-top:6px;font-size:12px;color:var(--muted)}.intro .meta b{color:var(--ink)}
+.meses{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.meses[hidden]{display:none}
+.meses .lab{font-size:12px;font-weight:700;color:var(--azul-claro);text-transform:uppercase;letter-spacing:.05em}
+.seg{display:inline-flex;border:1px solid var(--b300);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;font:500 14px var(--body);color:var(--azul-claro);padding:8px 16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.seg button+button{border-left:1px solid var(--b300)}
+.seg button b{color:var(--blue)}.seg button small{font-size:11px;color:var(--muted)}
+.seg button:hover{background:var(--tint)}
+.seg button[aria-checked=true]{background:var(--blue);color:#fff}.seg button[aria-checked=true] b,.seg button[aria-checked=true] small{color:#fff}
+.seg button:disabled{cursor:progress;opacity:.6}
+@media (max-width:640px){.intro{padding:14px;gap:12px}.intro .ic{width:32px;height:32px;font-size:15px}.intro h2{font-size:19px}.abas button{padding:14px 12px 11px;font-size:14px}}
 /* botão de abrir/fechar das sanfonas (v22): círculo com seta + tooltip */
 .accs>summary:has(.tg)::after{display:none}
 .accs>summary .acts{display:flex;align-items:center;gap:12px;flex:none}
@@ -292,8 +321,8 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 <header>
   <div>
     <div class="eyebrow">Águas do Rio · Superintendência Leste</div>
-    <h1>Painel de cobrança · Fatura <span data-p="ciclo">11/26</span></h1>
-    <div class="sub">Clientes que pagaram em <span data-p="mesBase">outubro</span> · Superintendência Leste: São Gonçalo, Maricá, Itaboraí, Tanguá e Saquarema</div>
+    <h1>Painel de cobrança · Fuga de débitos</h1>
+    <div class="sub">Superintendência Leste: São Gonçalo, Maricá, Itaboraí, Tanguá e Saquarema</div>
   </div>
   <div class="stamp" id="stamp"></div>
 </header>
@@ -307,6 +336,12 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <div class="paviso" id="paviso" role="alert"></div>
 </div>
 </div></div>
+<nav class="abas" id="abas" aria-label="Análises" hidden><div class="in" role="tablist">
+  <button type="button" role="tab" data-aba="radar" aria-selected="true">Radar de fuga<span class="n" id="abN0"></span></button>
+  <button type="button" role="tab" data-aba="rec" aria-selected="false">Recuperação<span class="n" id="abN1"></span></button>
+  <button type="button" role="tab" data-aba="det" aria-selected="false">Detalhe da fatura <span data-p="ciclo">11/26</span></button>
+  <button type="button" role="tab" data-aba="par" aria-selected="false">Regras</button>
+</div></nav>
 <div class="wrap">
 <section class="vazio" id="vazio" aria-labelledby="vh">
   <h2 id="vh">Conecte a pasta com os dados da cobrança</h2>
@@ -324,19 +359,28 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </section>
 <main id="painel" hidden>
 
-<section class="radar" id="radar" aria-labelledby="rh" hidden>
-  <h2 id="rh">Radar: clientes que pararam de pagar</h2>
-  <div class="note" id="rnote"></div>
+<section class="radar aba" data-aba="radar" id="radar" aria-labelledby="rh" hidden>
+  <div class="intro"><div class="ic" aria-hidden="true">1</div><div class="tx"><h2 id="rh">Radar de fuga de débitos</h2>
+    <p>Quem mudou o jeito de pagar nos últimos 3 meses e está com débito vencido. Cada cliente aparece em uma só visão.</p>
+    <div class="meta" id="rnote"></div></div></div>
   <div class="rcards" id="rcards"></div>
+  <div id="rviews"></div>
+</section>
+<section class="aba" data-aba="rec" id="abaRec" hidden>
+  <div class="intro"><div class="ic" aria-hidden="true">2</div><div class="tx"><h2>Recuperação</h2>
+    <p>O que fizeram em <b id="recM2">dez</b> os clientes que pagaram em <b id="recM0">out</b> e não pagaram em <b id="recM1">nov</b>: quem quitou, quem pagou parte e quem continua sem pagar.</p>
+    <div class="meta">Clique em <b>Recuperaram</b> ou <b>Pagaram parte</b> para ver os clientes e baixar a lista.</div></div></div>
   <div class="card rec" id="rrec" hidden></div>
   <div id="sgtip" role="tooltip" hidden></div>
-  <div id="rviews"></div>
   <dialog class="dlg" id="dlgRec" aria-labelledby="dlgRecH"><div class="dh"><div><h2 id="dlgRecH">Clientes recuperados</h2><div class="note" id="dlgRecN"></div></div><button type="button" class="x" id="dlgRecX" aria-label="Fechar">×</button></div>
   <div class="db"><div class="tools"><button type="button" class="chip" data-rg="0">Recuperaram</button><button type="button" class="chip" data-rg="1">Pagaram parte</button><button type="button" class="chip" data-rg="2">Todos</button><span class="sp"></span><button type="button" class="xbtn" id="dlgRecXl">Baixar base de clientes (Excel)</button></div>
   <div class="tw"><table><thead><tr><th>#</th><th>Matrícula</th><th>Nome</th><th>Cidade</th><th>Categoria</th><th class="num">Faturas pagas (NF)</th><th class="num">Valor recuperado</th><th>Faturas em aberto</th><th class="num">Saldo de contas vencido</th><th class="num">Contas vencidas</th></tr></thead><tbody id="dlgRecB"></tbody></table></div>
   <div class="msg" id="dlgRecM" role="status"></div></div></dialog>
 </section>
-<h2 class="sec" id="detH">Detalhe da fatura <span data-p="ciclo">11/26</span> · clientes que pagaram em <span data-p="mesBase">outubro</span></h2>
+<div class="aba" data-aba="det" id="abaDet">
+<div class="intro"><div class="ic" aria-hidden="true">3</div><div class="tx"><h2 id="detH">Detalhe da fatura <span data-p="ciclo">11/26</span></h2>
+  <p>Clientes que pagaram em <b data-p="mesBase">outubro</b>: como está a fatura <b data-p="ciclo">11/26</b> hoje, quem está vencido e quem cobrar primeiro.</p>
+  <div class="meses" id="meses" hidden><span class="lab">Mês de comparação</span><div class="seg" id="segBase" role="radiogroup" aria-label="Mês de comparação"></div></div></div></div>
 
 <section class="kpis" id="kpis" aria-label="Indicadores"></section>
 
@@ -357,15 +401,15 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
       <div class="tw"><table class="sit fxtb" style="min-width:0"><thead><tr><th>Faixa</th><th class="num">Saldo</th><th class="num">Contas</th><th class="num"><span data-p="ciclo">11/26</span> venc.</th></tr></thead><tbody id="fxt"></tbody><tfoot id="fxf"></tfoot></table></div></div>
   </div>
   <details class="card accs" style="margin-top:16px"><summary><div class="sh"><h2>Conferência SDC × fatura <span data-p="ciclo">11/26</span></h2><div class="ss" id="ckbig"></div></div></summary><p style="color:var(--muted);margin:0 0 10px" id="cksub"></p><div class="tw"><table class="ckt" style="min-width:0"><thead><tr><th>Conferência SDC × fatura <span data-p="ciclo">11/26</span> (clientes com fatura <span data-p="ciclo">11/26</span> vencida)</th><th class="num">Clientes</th><th class="num">Saldo <span data-p="ciclo">11/26</span></th><th class="num">Saldo SDC</th></tr></thead><tbody id="ckb"></tbody></table></div></details>
-  <details class="card accs" style="margin-top:14px"><summary><div class="sh"><h2>Maiores saldos vencidos fora da lista de cobrança <span data-p="ciclo">11/26</span></h2><div class="ss" id="sdtopsub"></div></div></summary>
+  <details class="card accs" style="margin-top:14px"><summary><div class="sh"><h2>Maiores saldos fora da cobrança <span data-p="ciclo">11/26</span></h2><div class="ss" id="sdtopsub"></div></div></summary>
   <div class="note" style="margin-top:0">Top 10 por saldo SDC entre clientes cuja fatura <span data-p="ciclo">11/26</span> não está vencida (dívida de contas anteriores). A lista completa está no Excel.</div>
   <div class="tw"><table style="min-width:0"><thead><tr><th>#</th><th>Cliente</th><th>Categoria</th><th>Fatura <span data-p="ciclo">11/26</span></th><th class="num">Contas vencidas</th><th class="num">Saldo vencido SDC</th></tr></thead><tbody id="sdtop"></tbody></table></div></details>
 </section>
 
 <details class="card full accs" id="sdl">
-  <summary><div class="sh"><h2 id="sdlh">Clientes com saldo vencido (SDC) por situação da fatura <span data-p="ciclo">11/26</span></h2><div class="ss" id="sdlcount">Carregando clientes...</div></div></summary>
+  <summary><div class="sh"><h2 id="sdlh">Saldo vencido por situação da fatura <span data-p="ciclo">11/26</span></h2><div class="ss" id="sdlcount">Carregando clientes...</div></div><div class="acts"><button type="button" class="xbtn" id="xSd" hidden>Exportar em Excel</button></div></summary>
   <div class="def"><p style="color:var(--muted);margin:0">Escolha a situação da fatura <span data-p="ciclo">11/26</span> (uma ou mais) e baixe a lista completa em Excel, do maior para o menor saldo vencido.</p></div>
-  <div class="tools"><span class="lab">Situação da fatura <span data-p="ciclo">11/26</span></span><div class="ms" data-k="st"></div><span class="lab" style="margin-left:10px">Faixa de saldo vencido</span><div class="ms" data-k="fx2"></div><span class="sp"></span><button class="xbtn" id="xSd" hidden>Exportar Excel</button></div>
+  <div class="tools"><span class="lab">Situação da fatura <span data-p="ciclo">11/26</span></span><div class="ms" data-k="st"></div><span class="lab" style="margin-left:10px">Faixa de saldo vencido</span><div class="ms" data-k="fx2"></div></div>
   <div class="tw"><table>
     <thead><tr><th>#</th><th>Cliente</th><th>Zona</th><th>Situação <span data-p="ciclo">11/26</span></th><th class="num">Fatura <span data-p="ciclo">11/26</span></th><th class="num">Saldo <span data-p="ciclo">11/26</span></th><th class="num">Contas vencidas</th><th class="num">Saldo total vencido (SDC)</th></tr></thead>
     <tbody id="sdlb"><tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">Carregando clientes...</td></tr></tbody>
@@ -373,23 +417,21 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <div class="msg" id="msgSd" role="status"></div>
 </details>
 
-<section class="card full" id="sit" aria-labelledby="sh">
-  <div class="tools" style="margin-top:0"><div><h2 id="sh" style="margin:0">Clientes vencidos por categoria</h2><div class="note" style="margin:2px 0 0">Quantos clientes há em cada prioridade, por categoria.</div></div></div>
+<details class="card full accs" id="sit">
+  <summary><div class="sh"><h2 id="sh">Vencidos por categoria</h2><div class="ss">Quantos clientes e quanto saldo vencido há em cada prioridade, por categoria</div></div></summary>
   <div class="tw"><table class="sit">
     <thead><tr><th>Categoria</th><th class="num">Prioridade alta<br>clientes</th><th class="num">Prioridade alta<br>saldo vencido</th><th class="num">Prioridade média<br>clientes</th><th class="num">Prioridade média<br>saldo vencido</th><th class="num">Total<br>clientes</th><th class="num">Total<br>saldo vencido</th></tr></thead>
     <tbody id="sitb"><tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">Carregando clientes...</td></tr></tbody>
     <tfoot id="sitf"></tfoot>
   </table></div>
-</section>
+</details>
 
 <details class="card full accs" id="top10">
-  <summary><div class="sh"><h2 id="th">Clientes a cobrar · Top 10 por faturamento</h2><div class="ss" id="topnote">Ranking pelo valor faturado na fatura <span data-p="ciclo">11/26</span>, entre os clientes com fatura vencida.</div></div></summary>
+  <summary><div class="sh"><h2 id="th">Top 10 a cobrar</h2><div class="ss" id="topnote">Ranking pelo valor faturado na fatura <span data-p="ciclo">11/26</span>, entre os clientes com fatura vencida.</div></div><div class="acts"><button type="button" class="xbtn" id="xTop" hidden>Exportar em Excel</button></div></summary>
   <div class="tools">
     <button class="chip" data-f="all" aria-pressed="true">Todos</button>
     <button class="chip" data-f="alta" aria-pressed="false">Prioridade alta</button>
     <button class="chip" data-f="media" aria-pressed="false">Prioridade média</button>
-    <span class="sp"></span>
-    <button class="xbtn" id="xTop" hidden>Exportar Excel</button>
   </div>
   <div class="tools"><span class="lab">Categoria</span><div class="ms" data-k="cat"></div><span class="lab" style="margin-left:10px">Classificação</span><div class="ms" data-k="cla"></div><span class="lab fxf" style="margin-left:10px">Faixa de saldo vencido</span><div class="ms" data-k="fx"></div></div>
 
@@ -401,13 +443,11 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </details>
 
 <details class="card full accs" id="lista">
-  <summary><div class="sh"><h2 id="lh">Pagaram em <span data-p="mesBase">outubro</span>, não pagaram em <span data-p="mesAtual">novembro</span> e estão com a fatura <span data-p="ciclo">11/26</span> vencida</h2><div class="ss" id="lcount"></div></div></summary>
+  <summary><div class="sh"><h2 id="lh" class="vh"><span>Lista de cobrança · fatura <span data-p="ciclo">11/26</span> vencida</span><span class="tag pr">PRIORIDADE</span><span class="pats"><span class="pmz on" data-p="abBase">out</span><span class="pmz" data-p="abAtual">nov</span></span></h2><div class="ss" id="lcount"></div></div><div class="acts"><button type="button" class="xbtn" id="xLista" hidden>Exportar em Excel</button></div></summary>
   <div class="def"><p style="color:var(--muted);margin:0">Lista completa, do maior para o menor valor faturado. É a prioridade alta do painel.</p></div>
   <div class="tools"><span class="lab">Categoria</span><div class="ms" data-k="cat"></div><span class="lab" style="margin-left:10px">Classificação</span><div class="ms" data-k="cla"></div><span class="lab fxf" style="margin-left:10px">Faixa de saldo vencido</span><div class="ms" data-k="fx"></div></div>
   <div class="tools">
     <input type="search" id="q" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação">
-    <span class="sp"></span>
-    <button class="xbtn" id="xLista" hidden>Exportar lista em Excel</button>
   </div>
   <div class="tw"><table>
     <thead><tr><th>#</th><th>Cliente</th><th>Nº ligação</th><th>Zona</th><th class="num">Atraso</th><th class="num">Fatura <span data-p="ciclo">11/26</span></th><th class="num">Saldo vencido <span data-p="ciclo">11/26</span></th><th class="num">Saldo total vencido (SDC)</th></tr></thead>
@@ -421,7 +461,8 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <p>Pagamentos considerados até <span data-p="corteAno">30/11/2026</span>. Pagamentos de <span data-p="diaPos">01/12</span> em diante ainda não estão nas bases. Situação comparada com a data de referência (<span data-p="hoje">01/12/2026</span>)<span class="sdcTxt">; o saldo vencido de contas anteriores vem da planilha SDC de <span data-p="sdcData">01/12/2026</span></span>. As faturas individuais são do ciclo <span data-p="ciclo"><span data-p="ciclo">11/26</span></span>.</p>
 </footer>
 
-<section class="params" aria-labelledby="ph">
+</div>
+<section class="params aba" data-aba="par" aria-labelledby="ph" hidden>
   <h2 id="ph">Parâmetros de prioridade</h2>
   <div class="note" style="color:var(--muted)">Regras usadas para classificar cada cliente. A posição é de <span data-p="hoje">01/12/2026</span> (data de hoje).</div>
   <div class="pcards">
@@ -434,7 +475,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
       <li>Mas pagou alguma coisa em <span data-p="mesAtual">novembro</span>, ou adiantou referência em <span data-p="mesBase">outubro</span>.</li></ol></div>
   </div>
   <table class="pt"><tbody>
-    <tr><th>Radar</th><td>Usa os 3 últimos meses de arrecadação da pasta (o mais recente pode ser parcial). <b>Pagou no mês</b> = pagamento válido com Data Crédito no mês, de qualquer referência (pagar em dezembro a fatura de novembro conta como "pagou em dezembro" e quita a referência de novembro). Entra na visão quem tem <b>débito vencido em aberto</b>: fatura de um ciclo da janela vencida e não paga (somando o pago daquela referência em qualquer mês) ou saldo no Saldo de contas. Quem regularizou tudo sai do radar. Um cliente pode aparecer em mais de uma visão. Débito vencido = o maior entre o Saldo de contas e as faturas vencidas em aberto.</td></tr>
+    <tr><th>Radar</th><td>Usa os 3 últimos meses de arrecadação da pasta (o mais recente pode ser parcial). <b>Pagou no mês</b> = pagamento válido com Data Crédito no mês, de qualquer referência (pagar em dezembro a fatura de novembro conta como "pagou em dezembro" e quita a referência de novembro). Entra na visão quem tem <b>débito vencido em aberto</b>: fatura de um ciclo da janela vencida e não paga (somando o pago daquela referência em qualquer mês) ou saldo no Saldo de contas. Quem regularizou tudo sai do radar. Cada cliente aparece em <b>uma só visão</b>, pelo padrão de pagamento nos 3 meses (1 Parou de pagar, 2 Pulou o mês do meio, 3 Parou no mês atual, 4 Pagou só o mês do meio, 5 Pagou os 3 meses); nas visões 3 e 4 só entra quem já tem a fatura do mês atual vencida. Débito vencido = o maior entre o Saldo de contas e as faturas vencidas em aberto.</td></tr>
     <tr><th>Prévia de faturamento</th><td>Todos os arquivos "Fatura de ciclo MM-AAAA…" do mesmo ciclo são somados (ex.: grupos 401 a 421 e 65). Só contam as contas com situação <b>LIBERADA</b>; as que ainda estão em leitura ou em análise entram quando forem liberadas.</td></tr>
     <tr><th>Data de referência</th><td><span class="val" data-p="hoje">01/12/2026</span>Data de hoje. Fatura vencida é a que tem vencimento anterior a essa data.</td></tr>
     <tr><th>Pagamento válido</th><td>Situação Quitada, Quitada a maior ou Quitada a menor, com valor autenticado acima de zero. Duplicado, duplicidade, conta cancelada e estornado não contam.</td></tr>
@@ -452,10 +493,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=24"></script>
-<script src="assets/pasta-conectada.js?v=24"></script>
-<script src="assets/bases-excel.js?v=24"></script>
-<script src="assets/bases-brutas.js?v=24"></script>
+<script src="assets/xlsx_mini.js?v=25"></script>
+<script src="assets/pasta-conectada.js?v=25"></script>
+<script src="assets/bases-excel.js?v=25"></script>
+<script src="assets/bases-brutas.js?v=25"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -577,7 +618,7 @@ function drawTop(){
   document.getElementById('tb').innerHTML=t.map((r,i)=>`<tr><td><span class="rk">${i+1}</span></td><td><span class="pill ${r.q===0?'a':'m'}">${r.q===0?'Alta':'Média'}</span></td><td class="cli">${cliCell(r)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td class="num">${r.d} d</td><td class="num">${brl(r.f)}</td><td class="num">${brl(r.y)}</td><td class="num"><b>${brl(r.sd)}</b>${r.nc?`<small style="display:block;color:var(--muted);font-size:11px">${r.nc} conta${r.nc>1?'s':''}</small>`:''}</td></tr>`).join('');
   const tot=L.reduce((a,r)=>a+r.y,0);
   document.getElementById('topnote').textContent='Top 10 de '+nf.format(L.length)+' clientes ('+[PRI[flt].toLowerCase(),selCat.size?SELT(selCat,'categoria'):'todas as categorias',SELT(selCla,'classificação'),SELT(selFx,'faixa'),'saldo vencido total '+mi(tot)].filter(Boolean).join(', ')+'). Ranking pelo valor faturado na fatura '+P.ciclo+'.';
-  document.getElementById('xTop').textContent='Exportar Excel · todos os '+nf.format(L.length)+' clientes ('+[PRI[flt].toLowerCase(),SELT(selCat,'categoria'),SELT(selCla,'classificação'),SELT(selFx,'faixa')].filter(Boolean).join(' · ')+')';
+  document.getElementById('xTop').textContent='Exportar em Excel';document.getElementById('xTop').title='Exporta todos os '+nf.format(L.length)+' clientes ('+[PRI[flt].toLowerCase(),SELT(selCat,'categoria'),SELT(selCla,'classificação'),SELT(selFx,'faixa')].filter(Boolean).join(' · ')+')';
 }
 function drawLista(){
   const base=baseLista(); const rs=txt?base.filter(r=>(r.c+' '+r.l).toLowerCase().includes(txt)):base;
@@ -604,7 +645,7 @@ function drawSd(){
   const L=SDL.filter(passSd),tot=L.reduce((a,r)=>a+r.sd,0);
   document.getElementById('sdlcount').textContent=nf.format(L.length)+' clientes · saldo total vencido de '+brl(tot);
   document.getElementById('sdlb').innerHTML=L.slice(0,15).map((r,i)=>`<tr><td><span class="rk">${i+1}</span></td><td class="cli">${cliCell({c:r.c,y:0,l:r.l,k:r.k,s:r.s,tt:r.tt})}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${STN[r.t]}</td><td class="num">${r.f?brl(r.f):'-'}</td><td class="num">${brl(r.y)}</td><td class="num">${nf.format(r.nc)}</td><td class="num"><b>${brl(r.sd)}</b></td></tr>`).join('')||'<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente nessa seleção.</td></tr>';
-  document.getElementById('xSd').textContent='Exportar Excel · todos os '+nf.format(L.length)+' clientes'+(selSt.size||selFx2.size?' ('+[SELT(selSt,'situação'),SELT(selFx2,'faixa')].filter(Boolean).join(' · ')+')':'');
+  document.getElementById('xSd').textContent='Exportar em Excel';document.getElementById('xSd').title='Exporta todos os '+nf.format(L.length)+' clientes'+(selSt.size||selFx2.size?' ('+[SELT(selSt,'situação'),SELT(selFx2,'faixa')].filter(Boolean).join(' · ')+')':'');
 }
 function toData(L){
   const header=['Ranking (faturamento)','Prioridade','Nº Ligação','Cliente','Zona','Categoria','Classificação','Bairro','Endereço','Situação da ligação','Situação da entrega','Perfil Out → Nov','Fatura 11/26 (R$)','Pago ref. 11/26 (R$)','Saldo em aberto (R$)','Vencimento','Dias de atraso (em 01/12/2026)','Saldo total vencido SDC (R$)','Contas vencidas SDC (qtd)','Multa SDC (R$)','Juros SDC (R$)','Faixa de saldo vencido','Conferência SDC × fatura 11/26','Possível troca de titular'].map(perTxt);
@@ -658,11 +699,15 @@ const cardV=(n,v)=>`<div class="v">${nf.format(n)}<span class="sep">|</span>${mi
 let RD=null;const RS={};
 const RST=['Vencida','Vence hoje','A vencer','Paga','Zerada','Sem fatura'];
 function usarRadar(R){
-  RD=R&&R.rows?R:null; const sec=$('radar');
-  if(!RD){sec.hidden=true;$('detH').hidden=true;return;}
-  sec.hidden=false;$('detH').hidden=false;
+  RD=R&&R.rows?R:null;
+  // sem radar (fonte = Excel pronto): só as abas de detalhe e regras
+  document.querySelectorAll('#abas [data-aba=radar],#abas [data-aba=rec]').forEach(b=>b.hidden=!RD);
+  if(!RD)return;
   const ab=m=>ABM[+m.slice(5)-1];
-  $('rnote').textContent='Pagantes da Superintendência Leste em '+RD.nomes.join(', ')+'. Entra quem tem débito vencido em aberto: fatura '+RD.refs.join(' ou ')+' vencida e não paga'+(RD.temSdc?', ou saldo no Saldo de contas':'')+'. Quem regularizou tudo sai do radar. Cada cliente aparece em uma única visão, pelo que pagou em cada mês ('+RD.meses.map(ab).join(', ')+'); quando o mês sem pagamento é o atual, só entra quem já tem a fatura desse mês vencida.';
+  const mz=RD.meses.map(ab);
+  $('rnote').innerHTML='Arrecadação de <b>'+mz.join(', ')+'</b>'+(P.corte?' (pagamentos até '+esc(P.corte)+')':'')+' · faturas <b>'+RD.refs.join(' e ')+'</b>'+(RD.temSdc&&P.sdcDia?' · Saldo de contas de <b>'+esc(P.sdcDia)+'</b>':'')+' · quem quitou tudo sai do radar.';
+  $('recM0').textContent=mz[0]||'';$('recM2').textContent=mz[2]||'';$('recM1').textContent=mz[1]||'';
+  $('abN0').textContent=nf.format(RD.rows.length);$('abN1').textContent=RD.rec&&RD.rec.g?nf.format(RD.rec.g[0]):'';
   RD.views.forEach((v,i)=>{const L=RD.rows.filter(r=>r.b&(1<<i));RS[i]={L,q:'',z:'',k:'',page:0,
     dv:L.reduce((a,r)=>a+r.dv,0),nRef:L.filter(r=>r.fr.some(f=>f[3]===0)).length,gr:L.filter(r=>r.dv>=5000).length};});
   // % sobre quem pagou no mês de partida da visão; detalhe = o que a análise mostra
@@ -790,7 +835,30 @@ document.addEventListener('click',e=>{
 });
 // botão de abrir/fechar (seta em círculo + tooltip) em todas as sanfonas
 function TG(){return '<span class="tg" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></span>';}
-function poeTg(){document.querySelectorAll('details.accs>summary').forEach(s=>{if(!s.querySelector('.tg')){const a=document.createElement('div');a.className='acts';a.innerHTML=TG();s.appendChild(a);}});}
+function poeTg(){document.querySelectorAll('details.accs>summary').forEach(s=>{if(s.querySelector('.tg'))return;let a=s.querySelector(':scope>.acts');if(!a){a=document.createElement('div');a.className='acts';s.appendChild(a);}a.insertAdjacentHTML('beforeend',TG());});}
+// botões dentro do título da sanfona (Excel) não abrem/fecham a sanfona
+document.addEventListener('click',e=>{if(e.target.closest('summary .acts .xbtn'))e.preventDefault();},true);
+/* ---------- abas (Radar | Recuperação | Detalhe | Regras) ---------- */
+const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+let ABA=lsGet('anl_aba')||'radar';
+function mostraAba(a,rolar){
+  const ok=[...document.querySelectorAll('#abas [data-aba]')].filter(b=>!b.hidden).map(b=>b.dataset.aba);
+  if(!ok.includes(a))a=ok[0];ABA=a;lsSet('anl_aba',a);
+  document.querySelectorAll('#abas [data-aba]').forEach(b=>b.setAttribute('aria-selected',b.dataset.aba===a));
+  document.querySelectorAll('main .aba').forEach(el=>el.hidden=el.dataset.aba!==a);
+  if(rolar){const t=$('abas').getBoundingClientRect().top+scrollY;if(scrollY>t)scrollTo({top:t,behavior:'smooth'});}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#abas [data-aba]');if(b)mostraAba(b.dataset.aba,1);});
+/* ---------- mês de comparação do detalhe (recalcula as bases com outro mês base) ---------- */
+let BASE_SEL=lsGet('anl_base')||'',ULTIMO_R=null;
+function desenhaMeses(per){
+  const bs=(per&&per.bases)||[],el=$('meses');
+  el.hidden=!(bs.length>1&&!INDEP&&ULTIMO_R);if(el.hidden)return;
+  $('segBase').innerHTML=bs.map(b=>`<button type="button" role="radio" data-base="${esc(b.mes)}" aria-checked="${b.mes===per.base}" title="Clientes que pagaram em ${esc(b.nome)} e a fatura ${esc(b.ciclo)}"><span><b>${esc(b.ab)}</b> × ${esc(b.abC)}</span><small>fatura ${esc(b.ciclo)}</small></button>`).join('');
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-base]');if(!b||b.getAttribute('aria-checked')==='true'||!ULTIMO_R)return;
+  BASE_SEL=b.dataset.base;lsSet('anl_base',BASE_SEL);document.querySelectorAll('#segBase button').forEach(x=>x.disabled=true);
+  aviso('Calculando o detalhe com o mês de comparação escolhido...');await processa(ULTIMO_R);});
 poeTg();
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.rq!=null){const i=+t.dataset.rq;RS[i].q=t.value.trim().toLowerCase();RS[i].page=0;drawRadar(i);}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rzs!=null){const i=+t.dataset.rzs;RS[i].z=t.value;RS[i].page=0;drawRadar(i);}
@@ -807,6 +875,7 @@ function aplicar(resumo,data,sdc){
   renderResumo();
   usarRadar(resumo.R);
   document.getElementById('vazio').hidden=true; document.getElementById('painel').hidden=false;
+  $('abas').hidden=false;desenhaMeses(D.per);mostraAba(ABA);
   if(Array.isArray(sdc))usarSdc(sdc); else {ERRO('sdlb',8,'Não encontrei o sdc.json na pasta.');document.getElementById('sdlcount').textContent='Sem o arquivo sdc.json';}
   if(Array.isArray(data))usarData(data); else {ERRO('tb',9,'Não encontrei o data.json na pasta.');ERRO('sitb',9,'Não encontrei o data.json na pasta.');document.getElementById('lb').innerHTML='';}
 }
@@ -830,6 +899,7 @@ const dec=new TextDecoder('utf-8');
 async function lerTexto(item){return dec.decode(await pasta.lerConteudo(item));}
 async function lerJson(item){return JSON.parse(await lerTexto(item));}
 async function processa(r){
+  ULTIMO_R=r;
   const base=a=>a.nome.split('/').pop().toLowerCase();
   const pega=n=>r.arquivos.filter(a=>base(a)===n).sort((a,b)=>(b.modificado||0)-(a.modificado||0))[0];
   const iR=pega('resumo.json'),iD=pega('data.json'),iS=pega('sdc.json');
@@ -918,8 +988,8 @@ function barra(f){const b=$('pbar');if(f==null){b.hidden=true;return;}b.hidden=f
    e são reaproveitados enquanto o arquivo não mudar (mesmo nome, tamanho e data). */
 const CACHE_DB='anl_pagantes_cobranca:cache';
 function cacheDb(){return new Promise((ok,f)=>{const q=indexedDB.open(CACHE_DB,1);q.onupgradeneeded=()=>q.result.createObjectStore('c');q.onsuccess=()=>ok(q.result);q.onerror=()=>f(q.error);});}
-async function cacheLer(k){try{const d=await cacheDb();return await new Promise(ok=>{const q=d.transaction('c').objectStore('c').get('ultimo');q.onsuccess=()=>{d.close();ok(q.result&&q.result.k===k?q.result.v:null);};q.onerror=()=>{d.close();ok(null);};});}catch(e){return null;}}
-async function cacheGravar(k,v){try{const d=await cacheDb();d.transaction('c','readwrite').objectStore('c').put({k,v},'ultimo');}catch(e){}}
+async function cacheLer(k,slot){try{const d=await cacheDb();return await new Promise(ok=>{const q=d.transaction('c').objectStore('c').get(slot||'ultimo');q.onsuccess=()=>{d.close();ok(q.result&&q.result.k===k?q.result.v:null);};q.onerror=()=>{d.close();ok(null);};});}catch(e){return null;}}
+async function cacheGravar(k,v,slot){try{const d=await cacheDb();d.transaction('c','readwrite').objectStore('c').put({k,v},slot||'ultimo');}catch(e){}}
 /* Bases de origem: identifica os arquivos, usa o cache do dia se nada mudou, senão calcula tudo.
    Devolve null se a pasta não tem a Fatura de ciclo (aí o painel tenta o Excel pronto). */
 async function arquivoAtual(it){
@@ -935,12 +1005,12 @@ async function doBrutas(r){
   for(const it of cands){const f=await arquivoAtual(it);it.arquivo=f;if(f&&f.size!=null){it.tamanho=f.size;if(f.lastModified)it.modificado=new Date(f.lastModified);}}
   const id=await BasesBrutas.identificar(cands);
   if(!id.fat.length)return null;
-  const chave=await BasesBrutas.assinatura(cands);
-  if(chave){const c=await cacheLer(chave);if(c){aviso('Usando os dados já calculados hoje (as bases não mudaram).');return c;}}
+  const ch0=await BasesBrutas.assinatura(cands),chave=ch0&&ch0+'|base='+BASE_SEL,slot='bb:'+BASE_SEL; // um cache por mês de comparação
+  if(chave){const c=await cacheLer(chave,slot);if(c){aviso('Usando os dados já calculados hoje (as bases não mudaram).');return c;}}
   const t0=Date.now();
-  const m=await BasesBrutas.montar(cands,(t,fr)=>{aviso(t+' '+Math.round(fr*100)+'%');barra(fr);});
+  const m=await BasesBrutas.montar(cands,(t,fr)=>{aviso(t+' '+Math.round(fr*100)+'%');barra(fr);},{base:BASE_SEL||undefined});
   console.info('Bases lidas em',(Date.now()-t0)/1000,'s');
-  if(chave)cacheGravar(chave,m);
+  if(chave)cacheGravar(chave,m,slot);
   return m;
 }
 async function doExcel(item){

@@ -50,3 +50,8 @@
   3 Parou em dez, 4 Pagou só nov e a nova 5 Pagou os 3 meses (paga, mas acumula débito vencido). Nas visões 3 e 4 só entra
   quem já tem a fatura de dez vencida (a vencer = em dia). Títulos curtos com chips dos meses pagos/não pagos; resumo de quem
   tem o padrão mas ficou fora da lista. Cache `bb9` → `bb10`, scripts `?v=24`.
+- v24 – Painel em abas (Radar de fuga · Recuperação · Detalhe da fatura · Regras), com faixa de abertura numerada em cada
+  análise para marcar a troca de assunto; a aba escolhida fica lembrada. Detalhe da fatura com **mês de comparação**
+  selecionável (ex.: out × nov / fatura 11/26 ou nov × dez / fatura 12/26), recalculado na hora e guardado em cache por mês;
+  o radar não muda com o mês escolhido. Sanfonas do detalhe no padrão do radar (título curto, resumo, Excel na linha do título,
+  seta com tooltip); "Vencidos por categoria" virou sanfona. Cache `bb10` → `bb11`, scripts `?v=25`.

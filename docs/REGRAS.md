@@ -23,7 +23,8 @@
 
 ## Radar (v12)
 - Janela: os 3 últimos meses seguidos de arrecadação na pasta (M-2, M-1, M; M pode ser parcial). O detalhe do ciclo usa
-  B = mês mais antigo da janela e C = B + 1 (hoje: base outubro, fatura 11/26).
+  B = mês de comparação e C = B + 1. B pode ser qualquer mês da janela que tenha a Fatura de ciclo seguinte (seletor na aba
+  Detalhe; padrão = o mais antigo, ex.: outubro × fatura 11/26). O radar e a recuperação não mudam com B.
 - Pagou no mês = pagamento válido, na Superintendência Leste, com Data Crédito no mês (qualquer referência). Cada pagamento
   conta só no arquivo do seu mês.
 - Em aberto = fatura de algum ciclo ≥ C vencida (vencimento < hoje) com saldo > R$ 0,50 (valor − pago da referência em
