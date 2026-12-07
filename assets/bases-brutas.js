@@ -183,9 +183,9 @@
       const bit = W.indexOf(dm); if (bit < 0) return;
       const l = String(f[iL2]).trim(), nome = String(f[iCli2]).trim();
       let o = rd.get(l);
-      if (!o) { o = { c: nome, z: U.zonaNome(f[iZ2]), cl: iCl2 >= 0 ? String(f[iCl2] || "").trim() : "", tt: false, pm: 0, pr: {}, rp: 0 }; rd.set(l, o); }
+      if (!o) { o = { c: nome, z: U.zonaNome(f[iZ2]), cl: iCl2 >= 0 ? String(f[iCl2] || "").trim() : "", tt: false, pm: 0, pr: {}, rp: 0, vm: W.map(() => 0) }; rd.set(l, o); }
       else if (nome && norm(nome) !== norm(o.c)) o.tt = true;
-      o.pm |= 1 << bit;
+      o.pm |= 1 << bit; o.vm[bit] += va; // valor pago em cada mês (contexto da recuperação)
       const ref = String(f[iAno2]).trim() + "-" + p2(+f[iMes2]);
       if (REFS.includes(ref)) o.pr[ref] = (o.pr[ref] || 0) + va;
       if (bit === W.length - 1 && ref < dm) { // pago no mês mais recente de referências anteriores (pendências)
@@ -328,11 +328,12 @@
       const exN = V.map(() => 0);
       const rows = [];
       // recuperação (só com 3 meses): quem pagou em M-2 e não pagou em M-1, e o que fez em M
-      const rec = n === 3 ? { n0: 0, pag1: 0, np1: 0, n1: 0, g: [0, 0, 0, 0], v: [0, 0, 0, 0], cat: [{}, {}, {}, {}], lista: [] } : null; // g: recuperou, pagou parte, não pagou, sem débito
+      const rec = n === 3 ? { n0: 0, pag1: 0, np1: 0, n1: 0, g: [0, 0, 0, 0], v: [0, 0, 0, 0], cat: [{}, {}, {}, {}], lista: [],
+        vo0: 0, vp1: 0, vo: [0, 0, 0, 0], vd: [0, 0, 0, 0] } : null; // contexto: R$ pago em M-2 (todos / quem pagou M-1 / por grupo) e R$ pago em M por grupo // g: recuperou, pagou parte, não pagou, sem débito
       for (const [l, o] of rd) {
         const p = W.map((_, i) => !!(o.pm & (1 << i)));
         const coorte = rec && p[0] && !p[1];
-        if (rec && p[0]) { rec.n0++; if (p[1]) rec.pag1++; }
+        if (rec && p[0]) { rec.n0++; rec.vo0 += o.vm[0]; if (p[1]) { rec.pag1++; rec.vp1 += o.vm[0]; } }
         if (rec && p[1]) rec.np1++;
         const vi = V.findIndex((v) => v.pat.every((x, i) => !!x === p[i]));
         if (!coorte && vi < 0) continue;
@@ -347,7 +348,7 @@
         });
         const s0 = sdc.get(l), sd = s0 && s0.sd > 0 ? U.r2(s0.sd) : 0, deve = aberto > 0 || sd > 0;
         if (coorte) {
-          rec.n1++; const gi = p[2] ? (deve ? 1 : 0) : (deve ? 2 : 3); rec.g[gi]++;
+          rec.n1++; const gi = p[2] ? (deve ? 1 : 0) : (deve ? 2 : 3); rec.g[gi]++; rec.vo[gi] += o.vm[0]; rec.vd[gi] += o.vm[2];
           rec.v[gi] += gi < 2 ? o.rp : gi === 2 ? Math.max(sd, aberto) : 0;
           { // resumo por categoria de cada grupo (tooltip do Sankey): clientes, contas vencidas e débito vencido
             const ck = k || "SEM CATEGORIA", ct = rec.cat[gi][ck] || (rec.cat[gi][ck] = [0, 0, 0]);
@@ -374,7 +375,7 @@
       }
       rows.sort((a, b) => b.dv - a.dv);
       return { meses: W, nomes: NM, refs: REFS.map((c) => c.slice(5) + "/" + c.slice(2, 4)), views: V.map((v, i) => ({ id: v.id, nome: v.nome, prio: v.prio || 0, pat: v.pat, desc: v.desc, ex: v.ex, exN: exN[i] })),
-        temSdc: !!S, pendentes, rows, rec: rec && { ...rec, v: rec.v.map(U.r2) } };
+        temSdc: !!S, pendentes, rows, rec: rec && { ...rec, v: rec.v.map(U.r2), vo0: U.r2(rec.vo0), vp1: U.r2(rec.vp1), vo: rec.vo.map(U.r2), vd: rec.vd.map(U.r2) } };
     }
 
     const br = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
@@ -415,7 +416,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb12"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb13"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };

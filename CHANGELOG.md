@@ -57,3 +57,6 @@
   seta com tooltip); "Vencidos por categoria" virou sanfona. Cache `bb10` → `bb11`, scripts `?v=25`.
 - v25 – Volta o tooltip por categoria do Sankey (o resumo `rec.cat` tinha sido apagado sem querer na reescrita das visões da v23).
   Cache `bb11` → `bb12`, scripts `?v=26`.
+- v26 – Recuperação com contexto do todo: barras 100% de clientes e de R$ arrecadado no mês de partida (pagaram nos 2 meses ×
+  os 4 grupos de quem não pagou em M-1), legenda com quantidade, R$ e % de cada grupo, e a frase-resumo (quanto quem parou
+  pagava e quanto já voltou em pendências). Leitor guarda o valor pago por mês (`rec.vo0`, `vp1`, `vo`, `vd`). Cache `bb13`, `?v=27`.

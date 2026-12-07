@@ -92,6 +92,20 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rec .tt.p{border-left-color:#17E3CB}
 .rec .tot{font-size:12px;color:var(--muted)}.rec .tot b{color:var(--ink);font-variant-numeric:tabular-nums}
 .rec svg{width:100%;height:auto;display:block;overflow:visible}
+/* contexto (v26): barras 100% de clientes e R$ do mês de partida */
+.rec .ctx{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--zebra)}
+.rec .ctx .ch{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}.rec .ctx .ch b{font:700 14px var(--display);color:var(--blue)}.rec .ctx .ch span{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+.rec .ctx .cr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0}
+.rec .ctx .rl{font-size:12px;font-weight:600;color:var(--azul-claro);line-height:1.2}.rec .ctx .rl .rn{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.rec .ctx .cb{display:flex;gap:2px;height:24px}
+.rec .ctx .cb span{min-width:3px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.rec .ctx .cb span:first-child{border-radius:4px 0 0 4px}.rec .ctx .cb span:last-child{border-radius:0 4px 4px 0}
+.rec .ctx .cb em{font-style:normal;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}.rec .ctx .cb em.dk{color:var(--ink)}
+.rec .ctx .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 14px;margin-top:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rec .ctx .lg>div{display:flex;gap:6px;align-items:flex-start}.rec .ctx .lg i{flex:none;width:10px;height:10px;border-radius:2px;margin-top:3px}
+.rec .ctx .lg b{color:var(--ink);font-weight:600}.rec .ctx .zm{font-style:normal;color:var(--blue);font-weight:600;font-size:12px;margin-left:auto}
+.rec .ctx .cs{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--ink)}
+@media (max-width:640px){.rec .ctx .cr{grid-template-columns:1fr;gap:4px}}
 .rec svg text{font:12px var(--body);fill:var(--ink)}.rec svg text.b{font-weight:700}.rec svg text.m{fill:var(--muted);font-size:11px}
 .rec svg [data-sg]{cursor:default}
 .rec svg .lk{opacity:.3;transition:opacity .15s}.rec svg .lk:hover{opacity:.55}
@@ -493,10 +507,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=26"></script>
-<script src="assets/pasta-conectada.js?v=26"></script>
-<script src="assets/bases-excel.js?v=26"></script>
-<script src="assets/bases-brutas.js?v=26"></script>
+<script src="assets/xlsx_mini.js?v=27"></script>
+<script src="assets/pasta-conectada.js?v=27"></script>
+<script src="assets/bases-excel.js?v=27"></script>
+<script src="assets/bases-brutas.js?v=27"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -745,10 +759,25 @@ function drawRec(){
     yl+=h;yr+=hr+gap;});
   const ln=`<rect x="${x1}" y="${top}" width="${nw}" height="${H}" rx="2" fill="var(--marinho)"/><text x="${x1-8}" y="${top+H/2-8}" text-anchor="end" class="b">Não pagaram em ${a1}</text><text x="${x1-8}" y="${top+H/2+8}" text-anchor="end">${nf.format(R.n1)} clientes</text><text x="${x1-8}" y="${top+H/2+23}" text-anchor="end" class="m">${pct(R.n1,R.n0)} dos que pagaram em ${ABM[+RD.meses[0].slice(5)-1]}</text>`;
   el.innerHTML=`<div class="hd"><h2>Recuperação em ${esc(m2)}</h2><div class="note">Dos ${nf.format(R.n0)} clientes que pagaram em ${esc(m0)}, ${nf.format(R.n1)} não pagaram em ${esc(m1)}. Veja o que cada um fez em ${esc(m2)}. Valor recuperado = pagamentos em ${esc(m2)} de referências anteriores (pendências).</div></div>
+${ctxRec(R,G,a1,a2)}
 <div class="tl"><button type="button" class="tt" data-recg="0"${R.lista?'':' disabled'}><div class="l">Recuperados</div>${cardV(R.g[0],R.v[0])}<div class="s">${pct(R.g[0],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação integral de débitos</div>${R.lista?'<div class="ab">Ver Top 10 e baixar a base ›</div>':''}</button>
 <button type="button" class="tt p" data-recg="1"${R.lista?'':' disabled'}><div class="l">Pagaram parte</div>${cardV(R.g[1],R.v[1])}<div class="s">${pct(R.g[1],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação parcial de débitos</div>${R.lista?'<div class="ab">Ver faturas em aberto e baixar a base ›</div>':''}</button>
 <div class="tot">Total recuperado em ${a2}<br><b>${nf.format(R.g[0]+R.g[1])} | ${mi(R.v[0]+R.v[1])}</b></div></div>
 <svg viewBox="0 0 ${W} ${H+top*2}" role="img" aria-label="Fluxo de recuperação: ${G.map((g,i)=>g[0]+' '+R.g[i]).join(', ')}">${lk}${ln}${nd}${lb}</svg>`;
+}
+/* Contexto da recuperação: o todo de quem pagou em M-2 (clientes e R$ arrecadado), em barras 100%, antes do Sankey (que amplia só quem não pagou em M-1) */
+function ctxRec(R,G,a1,a2){
+  if(R.vo0==null)return '';
+  const a0=ABM[+RD.meses[0].slice(5)-1],ord=[3,0,1,2];
+  const S=[{n:'Pagaram em '+a1,d:'pagaram em '+a0+' e em '+a1,c:'#C3C8D9',q:R.pag1,v:R.vp1,sg:''}]
+    .concat(ord.filter(i=>R.g[i]>0).map(i=>({n:G[i][0],d:G[i][1],c:G[i][2],q:R.g[i],v:R.vo[i],sg:i})));
+  const bar=(k,T)=>`<div class="cb">${S.map(x=>{const w=x[k]/T*100;return `<span style="flex:${x[k]} 0 0;background:${x.c}"${x.sg!==''?` data-sg="${x.sg}"`:` title="${esc(x.n)}: ${esc(x.d)}"`}>${w>=9?`<em${x.sg===''?' class="dk"':''}>${pct(x[k],T)}</em>`:''}</span>`;}).join('')}</div>`;
+  const vCo=R.vo.reduce((a,b)=>a+b,0),rec=R.v[0]+R.v[1];
+  return `<div class="ctx"><div class="ch"><b>O todo: quem pagou em ${a0}</b><span>${nf.format(R.n0)} clientes · ${mi(R.vo0)} arrecadados em ${a0}</span><em class="zm">em cor: quem não pagou em ${a1}, detalhado no fluxo abaixo ↓</em></div>
+<div class="cr"><div class="rl">Clientes<div class="rn">${nf.format(R.n0)}</div></div>${bar('q',R.n0)}</div>
+<div class="cr"><div class="rl">Arrecadação de ${a0}<div class="rn">${mi(R.vo0)}</div></div>${bar('v',R.vo0)}</div>
+<div class="lg">${S.map((x,j)=>`<div${x.sg!==''?` data-sg="${x.sg}"`:''}><i style="background:${x.c}"></i><span><b>${esc(x.n)}</b><br>${nf.format(x.q)} (${pct(x.q,R.n0)}) · ${mi(x.v)} em ${a0} (${pct(x.v,R.vo0)})</span></div>`).join('')}</div>
+<div class="cs">Quem não pagou em ${a1} (<b>${nf.format(R.n1)}</b>, ${pct(R.n1,R.n0)} dos clientes) pagava <b>${mi(vCo)}</b> em ${a0}: <b>${pct(vCo,R.vo0)}</b> da arrecadação do mês. Em ${a2}, já voltaram <b>${mi(rec)}</b> em pendências, o equivalente a <b>${pct(rec,vCo)}</b> do que esses clientes pagavam em ${a0}.</div></div>`;
 }
 /* Tooltip do Sankey: resumo por categoria (clientes | contas vencidas | débito vencido) */
 (function(){
