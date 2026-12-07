@@ -302,21 +302,31 @@
     function radarMontar() {
       const n = W.length; if (n < 2) return null;
       const NM = W.map((m) => MESES[+m.slice(5) - 1]), m1 = n - 2, m2 = n - 1;
+      // visões EXCLUSIVAS (v23): cada cliente cai em uma só, pelo padrão de pagamento nos meses da janela (1 = pagou, 0 = não).
+      // mt = mês do "não pagou" que é o mês corrente: só entra quem já tem a fatura dessa referência vencida e em aberto
+      // (fatura a vencer = em dia). ex = quem tem o padrão mas ficou fora da lista (contado no resumo).
+      const AB3 = W.map((m) => MESES[+m.slice(5) - 1].slice(0, 3));
       const V = n === 3 ? [
-        { id: "A", nome: "Pagou em " + NM[0] + " e não pagou em " + NM[1] + " nem em " + NM[2], prio: 1, t: (p) => p[0] && !p[1] && !p[2] },
-        { id: "B", nome: "Pagou em " + NM[0] + " e não pagou em " + NM[1], t: (p) => p[0] && !p[1] },
-        { id: "C", nome: "Pagou em " + NM[0] + " e " + NM[1] + " e não pagou em " + NM[2], t: (p) => p[0] && p[1] && !p[2] },
-        { id: "D", nome: "Pagou em " + NM[1] + " e não pagou em " + NM[2], t: (p) => p[1] && !p[2] },
-      ] : [{ id: "D", nome: "Pagou em " + NM[m1] + " e não pagou em " + NM[m2], t: (p) => p[m1] && !p[m2] }];
+        { id: "A", nome: "Parou de pagar", pat: [1, 0, 0], prio: 1, desc: "Sem pagamento há 2 meses, com débito vencido", ex: "sem débito vencido (fora do radar)" },
+        { id: "B", nome: "Pulou " + NM[1], pat: [1, 0, 1], desc: "Voltou a pagar em " + AB3[2] + ", mas ainda tem débito vencido", ex: "quitaram tudo em " + AB3[2] + " (recuperados)" },
+        { id: "C", nome: "Parou em " + NM[2], pat: [1, 1, 0], mt: 2, desc: "Fatura de " + AB3[2] + " vencida e não paga", ex: "sem fatura de " + AB3[2] + " vencida (em dia)" },
+        { id: "D", nome: "Pagou só " + NM[1], pat: [0, 1, 0], mt: 2, desc: "Não pagou " + AB3[0] + "; fatura de " + AB3[2] + " vencida e não paga", ex: "sem fatura de " + AB3[2] + " vencida (em dia)" },
+        { id: "E", nome: "Pagou os 3 meses", pat: [1, 1, 1], desc: "Paga todo mês, mas acumula débito vencido", ex: "sem débito vencido (em dia)" },
+      ] : [
+        { id: "C", nome: "Parou em " + NM[m2], pat: [1, 0], mt: 1, desc: "Fatura de " + AB3[m2] + " vencida e não paga", ex: "sem fatura de " + AB3[m2] + " vencida (em dia)" },
+        { id: "E", nome: "Pagou os 2 meses", pat: [1, 1], desc: "Paga todo mês, mas acumula débito vencido", ex: "sem débito vencido (em dia)" },
+      ];
+      const exN = V.map(() => 0);
       const rows = [];
       // recuperação (só com 3 meses): quem pagou em M-2 e não pagou em M-1, e o que fez em M
-      const rec = n === 3 ? { n0: 0, pag1: 0, np1: 0, n1: 0, g: [0, 0, 0, 0], v: [0, 0, 0, 0], cat: [{}, {}, {}, {}], lista: [] } : null; // g: recuperou, pagou parte, não pagou, sem débito
+      const rec = n === 3 ? { n0: 0, pag1: 0, np1: 0, n1: 0, g: [0, 0, 0, 0], v: [0, 0, 0, 0], lista: [] } : null; // g: recuperou, pagou parte, não pagou, sem débito
       for (const [l, o] of rd) {
         const p = W.map((_, i) => !!(o.pm & (1 << i)));
         const coorte = rec && p[0] && !p[1];
         if (rec && p[0]) { rec.n0++; if (p[1]) rec.pag1++; }
         if (rec && p[1]) rec.np1++;
-        if (!coorte && !V.some((v) => v.t(p))) continue;
+        const vi = V.findIndex((v) => v.pat.every((x, i) => !!x === p[i]));
+        if (!coorte && vi < 0) continue;
         let aberto = 0, k = "";
         const fr = REFS.map((c) => {
           const fa = fats.get(c).get(l); if (fa && !k) k = String(fa.k).trim();
@@ -330,25 +340,26 @@
         if (coorte) {
           rec.n1++; const gi = p[2] ? (deve ? 1 : 0) : (deve ? 2 : 3); rec.g[gi]++;
           rec.v[gi] += gi < 2 ? o.rp : gi === 2 ? Math.max(sd, aberto) : 0;
-          { // resumo por categoria de cada grupo (tooltip do Sankey): clientes, contas vencidas e débito vencido
-            const ck = k || "SEM CATEGORIA", ct = rec.cat[gi][ck] || (rec.cat[gi][ck] = [0, 0, 0]);
-            ct[0]++;
-            if (deve) { ct[1] += sd > 0 ? Math.round(s0.nc) : fr.filter((f) => f[3] === 0).length; ct[2] += Math.max(sd, aberto); }
-          }
           // lista de quem pagou pendências no mês (recuperou = 0, pagou parte = 1)
           // ra = referências da janela vencidas e em aberto [ciclo, valor]; ou = outras contas vencidas (Saldo de contas além dessas)
           if (gi < 2) rec.lista.push({ l, c: o.c, z: o.z, k: k || "SEM CATEGORIA", g: gi, nf: o.nfs ? o.nfs.size : 0, v: U.r2(o.rp), sd, tt: o.tt ? 1 : 0,
             ra: REFS.map((c, j) => [c.slice(5) + "/" + c.slice(2, 4), fr[j][2], fr[j][3]]).filter((x) => x[2] === 0).map((x) => [x[0], x[1]]),
             ou: U.r2(Math.max(0, sd - aberto)), nc: sd > 0 ? Math.round(s0.nc) : 0 });
         }
-        if (!deve || !V.some((v) => v.t(p))) continue; // sem débito vencido: saiu do radar
-        let b = 0; V.forEach((v, i) => { if (v.t(p)) b |= 1 << i; });
+        if (vi < 0) continue;
+        const v = V[vi];
+        let entra = deve;
+        if (v.mt != null) { // não pagou o mês corrente: só conta se a fatura dessa referência já venceu e está em aberto
+          const j = REFS.indexOf(W[v.mt]);
+          if (j >= 0) entra = fr[j][3] === 0;
+        }
+        if (!entra) { exN[vi]++; continue; } // fora da lista: sem débito / fatura a vencer / recuperado
         rows.push({ l, c: o.c, z: o.z, k: k || "SEM CATEGORIA", cl: o.cl, tt: o.tt ? 1 : 0, pm: o.pm, fr, sd, nc: sd > 0 ? Math.round(s0.nc) : 0,
           ft: U.r2(fr.reduce((a, f) => a + (f[0] || 0), 0)),
-          dv: U.r2(Math.max(sd, aberto)), b });
+          dv: U.r2(Math.max(sd, aberto)), b: 1 << vi });
       }
       rows.sort((a, b) => b.dv - a.dv);
-      return { meses: W, nomes: NM, refs: REFS.map((c) => c.slice(5) + "/" + c.slice(2, 4)), views: V.map((v) => ({ id: v.id, nome: v.nome, prio: v.prio || 0 })),
+      return { meses: W, nomes: NM, refs: REFS.map((c) => c.slice(5) + "/" + c.slice(2, 4)), views: V.map((v, i) => ({ id: v.id, nome: v.nome, prio: v.prio || 0, pat: v.pat, desc: v.desc, ex: v.ex, exN: exN[i] })),
         temSdc: !!S, pendentes, rows, rec: rec && { ...rec, v: rec.v.map(U.r2) } };
     }
 
@@ -388,7 +399,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb9"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb10"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };

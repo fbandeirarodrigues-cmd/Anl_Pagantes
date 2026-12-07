@@ -28,8 +28,13 @@
   conta só no arquivo do seu mês.
 - Em aberto = fatura de algum ciclo ≥ C vencida (vencimento < hoje) com saldo > R$ 0,50 (valor − pago da referência em
   qualquer mês) OU Saldo de contas > 0. Sem débito vencido, o cliente sai do radar.
-- Visões (podem se sobrepor): A = pagou M-2, não M-1 nem M (mais prioritária); B = pagou M-2, não M-1;
-  C = pagou M-2 e M-1, não M; D = pagou M-1, não M. Com só 2 meses, só a D.
+- Visões EXCLUSIVAS (v23): cada cliente cai em uma só, pelo padrão de pagamento nos 3 meses (✔ pagou, ✘ não):
+  1 **Parou de pagar** ✔✘✘ (prioridade) · 2 **Pulou M-1** ✔✘✔ · 3 **Parou em M** ✔✔✘ · 4 **Pagou só M-1** ✘✔✘ ·
+  5 **Pagou os 3 meses** ✔✔✔. Todas exigem débito vencido. Nas visões 3 e 4 (não pagou o mês atual) só entra quem já tem a
+  fatura da referência de M vencida e em aberto: fatura a vencer = em dia. Quem tem o padrão e fica fora da lista é contado
+  no resumo da sanfona (sem débito / recuperados / sem fatura de M vencida). Pagou em M as referências anteriores e zerou o
+  débito = sai do radar (é o "recuperou" do Sankey). Visão 1 = "ainda não pagou" e visão 2 = "pagou parte" do Sankey.
+  Padrões ✘✘✘, ✘✔✔ e ✘✘✔ não entram. Com só 2 meses: Parou em M (✔✘) e Pagou os 2 meses (✔✔).
 - Débito vencido = maior entre Saldo de contas e soma das faturas vencidas em aberto. Grande = a partir de R$ 5.000.
 - Prévia de faturamento: arquivos do mesmo ciclo são somados; só linhas com Situacao Conta = LIBERADA.
 - Sanfonas: Top 10 por faturamento = soma das faturas da janela (ex.: 11/26 + 12/26); o Excel exporta a lista completa.

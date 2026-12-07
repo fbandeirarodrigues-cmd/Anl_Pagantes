@@ -46,3 +46,7 @@
 - v22 – Sanfonas: botão de abrir/fechar em círculo com seta e tooltip ("Clique para abrir" / "Clique para fechar") em todas;
   no radar, o resumo por zona aparece com a sanfona fechada, o "Exportar em Excel" sobe para a linha do título e
   busca/zona/categoria só aparecem ao abrir.
+- v23 – Radar com visões exclusivas (cada cliente em uma só): 1 Parou de pagar (PRIORIDADE vermelha piscando), 2 Pulou nov,
+  3 Parou em dez, 4 Pagou só nov e a nova 5 Pagou os 3 meses (paga, mas acumula débito vencido). Nas visões 3 e 4 só entra
+  quem já tem a fatura de dez vencida (a vencer = em dia). Títulos curtos com chips dos meses pagos/não pagos; resumo de quem
+  tem o padrão mas ficou fora da lista. Cache `bb9` → `bb10`, scripts `?v=24`.

@@ -61,9 +61,10 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .radar>h2,.sec{font-family:var(--display);font-size:18px;font-weight:700;color:var(--marinho);margin:0 0 2px}
 .sec{margin:6px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
 .radar>.note{color:var(--muted);font-size:12px;margin:0 0 12px}
-.rcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .rc{text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-top:4px solid var(--marinho);border-radius:10px;padding:12px 14px;cursor:pointer;min-width:0}
-.rc:hover{background:var(--tint)}.rc.prio{border-top-color:var(--laranja)}
+.rc:hover{background:var(--tint)}.rc.prio{border-top-color:#D63B40}
+.rc{display:flex;flex-direction:column;justify-content:flex-start}.rc .l{min-height:0}
 .rc .l{font-size:12px;font-weight:600;color:var(--azul-claro);line-height:1.3;min-height:32px}
 .rc .v,.rec .tt .v{font-family:var(--display);font-weight:700;font-size:22px;margin:4px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rc .v .sep,.rec .tt .v .sep{color:var(--line);font-weight:400;margin:0 6px}
@@ -75,7 +76,12 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rv td.ven small{color:var(--laranja-texto);font-weight:600}
 .pmz{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-right:3px;background:#ffedd5;color:#9a3412;text-decoration:line-through}
 .pmz.on{background:#dcfce7;color:#166534;text-decoration:none}
-.tag.pr{background:var(--laranja-texto);color:#fff;margin:0 8px 0 0}
+.tag.pr{background:#D63B40;color:#fff;margin:0 0 0 8px;letter-spacing:.04em;animation:prPisca 1.2s ease-in-out infinite}
+@keyframes prPisca{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,92,96,.55)}50%{opacity:.55;box-shadow:0 0 0 4px rgba(255,92,96,0)}}
+@media (prefers-reduced-motion:reduce){.tag.pr{animation:none}}
+.vh{display:flex;align-items:center;flex-wrap:wrap;gap:4px 0}
+.vh .pats{margin-left:10px;display:inline-flex}.vh .pats .pmz{font-size:11px;padding:2px 7px}
+.rc .l .pats{display:flex;margin-top:4px}
 /* Recuperação: fluxo (Sankey) de quem não pagou em M-1 até o que fez em M */
 .rec{margin-top:14px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:center}.rec[hidden]{display:none}
 .rec .hd{grid-column:1/-1}.rec .hd h2{margin:0}.rec .hd .note{margin:2px 0 0}
@@ -111,6 +117,7 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .dlg .x{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);padding:2px 6px}.dlg .x:hover{color:var(--ink)}
 .dlg .db{padding:0 18px 16px}.dlg .tools{margin:8px 0 12px}
 .dlg table{min-width:0;font-size:12.5px}.dlg th,.dlg td{padding-left:8px;padding-right:8px}.dlg th{white-space:normal}.dlg td.cli b{font-weight:600}
+@media (max-width:1200px){.rcards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:980px){.rcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pbar{flex-basis:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
 .pbar[hidden]{display:none}
@@ -445,10 +452,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=23"></script>
-<script src="assets/pasta-conectada.js?v=23"></script>
-<script src="assets/bases-excel.js?v=23"></script>
-<script src="assets/bases-brutas.js?v=23"></script>
+<script src="assets/xlsx_mini.js?v=24"></script>
+<script src="assets/pasta-conectada.js?v=24"></script>
+<script src="assets/bases-excel.js?v=24"></script>
+<script src="assets/bases-brutas.js?v=24"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -655,19 +662,21 @@ function usarRadar(R){
   if(!RD){sec.hidden=true;$('detH').hidden=true;return;}
   sec.hidden=false;$('detH').hidden=false;
   const ab=m=>ABM[+m.slice(5)-1];
-  $('rnote').textContent='Pagantes da Superintendência Leste em '+RD.nomes.join(', ')+'. Entra quem tem débito vencido em aberto: fatura '+RD.refs.join(' ou ')+' vencida e não paga'+(RD.temSdc?', ou saldo no Saldo de contas':'')+'. Quem regularizou tudo sai do radar. Um cliente pode estar em mais de uma visão.';
+  $('rnote').textContent='Pagantes da Superintendência Leste em '+RD.nomes.join(', ')+'. Entra quem tem débito vencido em aberto: fatura '+RD.refs.join(' ou ')+' vencida e não paga'+(RD.temSdc?', ou saldo no Saldo de contas':'')+'. Quem regularizou tudo sai do radar. Cada cliente aparece em uma única visão, pelo que pagou em cada mês ('+RD.meses.map(ab).join(', ')+'); quando o mês sem pagamento é o atual, só entra quem já tem a fatura desse mês vencida.';
   RD.views.forEach((v,i)=>{const L=RD.rows.filter(r=>r.b&(1<<i));RS[i]={L,q:'',z:'',k:'',page:0,
     dv:L.reduce((a,r)=>a+r.dv,0),nRef:L.filter(r=>r.fr.some(f=>f[3]===0)).length,gr:L.filter(r=>r.dv>=5000).length};});
   // % sobre quem pagou no mês de partida da visão; detalhe = o que a análise mostra
   const Rc=RD.rec,ab0=RD.meses.map(m=>ABM[+m.slice(5)-1]);
-  const base=v=>!Rc?null:v.id==='D'?[Rc.np1,'dos que pagaram em '+ab0[1]]:v.id==='C'?[Rc.pag1,'dos que pagaram em '+ab0[0]+' e '+ab0[1]]:[Rc.n0,'dos que pagaram em '+ab0[0]];
-  const det={A:'Sem pagamento há 2 meses, com débito vencido',B:'Sem pagamento em '+(ab0[1]||'')+', com débito vencido',C:'Sem pagamento em '+(ab0[2]||ab0[1])+', com débito vencido',D:'Sem pagamento em '+(ab0[ab0.length-1])+', com débito vencido'};
-  $('rcards').innerHTML=RD.views.map((v,i)=>{const b=base(v);return `<button type="button" class="rc${v.prio?' prio':''}" data-rv="${i}"><div class="l">${esc(v.nome)}</div>${cardV(RS[i].L.length,RS[i].dv)}<div class="s">${b&&b[0]?pct(RS[i].L.length,b[0])+' '+b[1]:'&nbsp;'}</div><div class="d">${esc(det[v.id])}</div></button>`;}).join('');
-  $('rcards').style.gridTemplateColumns=RD.views.length<4?'repeat('+RD.views.length+',minmax(0,1fr))':'';
+  const base=v=>!Rc?null:v.id==='D'?[Rc.np1,'dos que pagaram em '+ab0[1]]:(v.id==='C'||v.id==='E')?[Rc.pag1,'dos que pagaram em '+ab0[0]+' e '+ab0[1]]:[Rc.n0,'dos que pagaram em '+ab0[0]];
+  // chips dos meses: verde = pagou, laranja riscado = não pagou
+  const pats=v=>`<span class="pats">${(v.pat||[]).map((x,k)=>`<span class="pmz${x?' on':''}" title="${x?'Pagou':'Não pagou'} em ${ab(RD.meses[k])}">${ab(RD.meses[k])}</span>`).join('')}</span>`;
+  const tit=(v,i)=>`${i+1}. ${esc(v.nome)}`;
+  $('rcards').innerHTML=RD.views.map((v,i)=>{const b=base(v);return `<button type="button" class="rc${v.prio?' prio':''}" data-rv="${i}"><div class="l">${tit(v,i)}${pats(v)}</div>${cardV(RS[i].L.length,RS[i].dv)}<div class="s">${b&&b[0]?pct(RS[i].L.length,b[0])+' '+b[1]:'&nbsp;'}</div><div class="d">${esc(v.desc||'')}</div></button>`;}).join('');
+  $('rcards').style.gridTemplateColumns=RD.views.length<5?'repeat('+RD.views.length+',minmax(0,1fr))':'';
   $('rviews').innerHTML=RD.views.map((v,i)=>{
     const st=RS[i],zs=[...new Set(st.L.map(r=>r.z))].sort(),ks=[...new Set(st.L.map(r=>r.k))].sort();
     const zl=zs.map(z=>{const Z=st.L.filter(r=>r.z===z);return `${esc(z)} <b>${nf.format(Z.length)}</b> · ${mi(Z.reduce((a,r)=>a+r.dv,0))}`;}).join(' &nbsp;|&nbsp; ');
-    return `<details class="card full accs rv" id="rv${i}"><summary><div class="sh"><h2>${v.prio?'<span class="tag pr">MAIS PRIORITÁRIO</span>':''}${esc(v.nome)}</h2><div class="ss">${nf.format(st.L.length)} clientes · ${mi(st.dv)} de débito vencido · ${nf.format(st.nRef)} com fatura vencida · ${nf.format(st.gr)} acima de R$ 5 mil</div><div class="rz">${zl||'—'}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button>${TG()}</div></summary>
+    return `<details class="card full accs rv" id="rv${i}"><summary><div class="sh"><h2 class="vh">${tit(v,i)}${v.prio?'<span class="tag pr">PRIORIDADE</span>':''}${pats(v)}</h2><div class="ss">${nf.format(st.L.length)} clientes · ${mi(st.dv)} de débito vencido · ${nf.format(st.nRef)} com fatura vencida · ${nf.format(st.gr)} acima de R$ 5 mil${v.exN?` · <span title="Têm esse padrão de pagamento, mas não entram na lista">${nf.format(v.exN)} ${esc(v.ex||'')}</span>`:''}</div><div class="rz">${zl||'—'}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button>${TG()}</div></summary>
 <div class="tools"><input type="search" data-rq="${i}" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação"><select data-rzs="${i}" aria-label="Zona"><option value="">Todas as zonas</option>${zs.map(z=>`<option>${esc(z)}</option>`).join('')}</select><select data-rks="${i}" aria-label="Categoria"><option value="">Todas as categorias</option>${ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${nf.format(st.L.filter(r=>r.k===k).length)})</option>`).join('')}</select></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Cliente</th><th>Nº ligação</th><th>Zona</th><th>Pagou</th>${RD.refs.map(r=>`<th class="num">Fatura ${esc(r)}</th>`).join('')}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
 <div class="more"><span id="rvc${i}"></span></div>
