@@ -17,7 +17,8 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
   dessa aba está deslocado a partir de X, não usar o cabeçalho). Se mudar o layout do Excel, ajustar aqui.
   Alternativas: `resumo.json` (D, SD) + `data.json` + `sdc.json`, ou o HTML independente antigo.
 - Pasta: `assets/pasta-conectada.js` (skill `conectar-pasta`), escopo `anl_pagantes_cobranca`.
-- Cores e fontes: skill `cores-aguas` (marinho = principal, laranja = alerta, ciano = ativo; IBM Plex Sans / Condensed).
+- Padrão institucional (cores, ícones, grafismos): skill `padrao-aegea` (Azul Mar `#0027BD`, Turquesa Rio `#17E3CB`; ícones SVG em `assets/padrao-aegea/icones/`). Consultar SEMPRE que for escolher cor ou ícone; vale sobre a `cores-aguas`.
+- Cores e fontes dos painéis existentes: skill `cores-aguas` (marinho = principal, laranja = alerta, ciano = ativo; IBM Plex Sans / Condensed).
   Os tokens antigos (--b900, --b700...) são apelidos da paleta no `:root`.
 - Seções em acordeão (`details.accs`) fechadas por padrão, com título + resumo de uma linha.
 - Excel do painel: `assets/xlsx_mini.js` + download direto (sem CDN).

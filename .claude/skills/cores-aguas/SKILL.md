@@ -5,6 +5,8 @@ description: Paleta de cores oficial dos painéis e relatórios da Águas do Rio
 
 # Cores Águas
 
+> Para cores e ícones de elementos novos, consulte antes a skill `padrao-aegea` (padrão institucional da empresa: Azul Mar `#0027BD`, Turquesa Rio `#17E3CB`, ícones Aegea). Em conflito, o padrão institucional vale; esta paleta continua descrevendo o que os painéis já existentes usam.
+
 Paletas tiradas de dois guias do usuário: `padrao-visual-paineis.md` (padrão dos painéis — Águas do Rio · Relatório Executivo) e `config_sharepoint_paleta.md` (painel `analise-faturamento-agua-esgoto`, versão v119-20261021).
 
 Use as cores **exatamente** como estão aqui. Não invente tons novos; se faltar uma cor para algum uso, escolha a mais próxima destas tabelas e diga ao usuário qual foi usada.

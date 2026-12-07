@@ -666,7 +666,7 @@ function usarRadar(R){
 function drawRec(){
   const el=$('rrec'),R=RD.rec;if(!R||!R.n1){el.hidden=true;return;}
   el.hidden=false;const [m0,m1,m2]=RD.nomes,a1=ABM[+RD.meses[1].slice(5)-1],a2=ABM[+RD.meses[2].slice(5)-1];
-  const G=[['Recuperaram','pagaram em '+a2+' e estão sem débito vencido','#16a34a'],['Pagaram parte','pagaram em '+a2+', mas ainda têm débito vencido','#16a5b8'],['Ainda não pagaram','sem pagamento em '+a2+' e com débito vencido','#E8710A'],['Sem débito vencido','não pagaram, mas não têm conta vencida','#1A2740']];
+  const G=[['Recuperaram','pagaram em '+a2+' e estão sem débito vencido','#16a34a'],['Pagaram parte','pagaram em '+a2+', mas ainda têm débito vencido','#16a5b8'],['Ainda não pagaram','sem pagamento em '+a2+' e com débito vencido','#E8710A'],['Sem débito vencido','não pagaram, mas não têm conta vencida','#0027BD']];
   const W=700,H=168,top=6,x1=196,x2=470,nw=10,gap=8,ok=G.map((g,i)=>R.g[i]>0);
   const k=(H-gap*(ok.filter(Boolean).length-1))/R.n1;let yl=top,yr=top,lk='',nd='',lb='';
   [3,0,1,2].forEach(i=>{const g=G[i];if(!ok[i])return;const h=Math.max(2,R.g[i]*(H/R.n1)),hr=Math.max(2,R.g[i]*k),xm=(x1+nw+x2)/2;
