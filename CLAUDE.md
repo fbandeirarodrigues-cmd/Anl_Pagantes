@@ -27,6 +27,9 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
   achadas por regex; ao mudar um asset, subir o `?v=` das 4 para o navegador não usar o cache). Com `__PAINEL_INDEP__` a página abre direto, sem botões de pasta.
   Dentro do `<script>` principal, escrever `<\/script>` (nunca `</script>` literal).
 
+## Cache do navegador
+- Os dados calculados ficam em IndexedDB com chave que inclui a versão do formato (`"bbN"` em `assinatura()` de `bases-brutas.js`; `'v1'` em `doExcel`). Ao mudar o que `montar()` devolve, SUBIR esse número, senão o painel online continua mostrando o resultado antigo (foi o que escondeu o tooltip do Sankey na v18).
+
 ## Excel (src/excel)
 - xlsxwriter com `constant_memory=True` → escrever linhas SEMPRE em ordem crescente por aba.
 - Fórmulas com valor em cache; validar com a versão LIGHT + recalc + comparação.

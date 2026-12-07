@@ -381,12 +381,14 @@
     return r;
   }
 
-  /* chave de cache: arquivos usados + data de hoje (a situação muda de um dia para o outro) */
+  /* chave de cache: arquivos usados + data de hoje (a situação muda de um dia para o outro).
+     O sufixo "bbN" é a versão do formato dos dados calculados: SUBIR sempre que montar() passar a devolver algo novo (ex.: rec.cat),
+     senão o navegador reaproveita o resultado antigo e a melhoria não aparece. */
   async function assinatura(arquivos, hoje) {
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb8"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb9"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };
