@@ -55,3 +55,5 @@
   selecionável (ex.: out × nov / fatura 11/26 ou nov × dez / fatura 12/26), recalculado na hora e guardado em cache por mês;
   o radar não muda com o mês escolhido. Sanfonas do detalhe no padrão do radar (título curto, resumo, Excel na linha do título,
   seta com tooltip); "Vencidos por categoria" virou sanfona. Cache `bb10` → `bb11`, scripts `?v=25`.
+- v25 – Volta o tooltip por categoria do Sankey (o resumo `rec.cat` tinha sido apagado sem querer na reescrita das visões da v23).
+  Cache `bb11` → `bb12`, scripts `?v=26`.
