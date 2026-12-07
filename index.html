@@ -7,18 +7,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Paleta oficial Águas do Rio (skill cores-aguas). Os nomes antigos (--b900...) ficam como apelidos
-   para o layout original continuar igual: marinho = principal · laranja = alerta · ciano = ativo. */
+/* Padrão institucional Aegea / Águas do Rio (skill padrao-aegea). Os nomes antigos (--marinho, --cyan, --b900...) ficam como
+   apelidos para o layout continuar igual: marinho = Azul Mar (principal) · laranja = alerta · ciano = Turquesa Rio (ativo). */
 :root{
   /* casca do site */
-  --navy:#102840; --blue:#176b9c; --cyan:#16a5b8; --bgsite:#f3f6f9;
+  --navy:#111799; --blue:#0027BD; --cyan:#17E3CB; --bgsite:#f3f6f9;
   /* painel e relatório */
-  --preto:#05050D; --marinho:#1A2740; --azul:#394D73; --azul-claro:#49668C;
-  --linha:#dbe4ec; --tint:#e7f0f6; --zebra:#f7fafc; --laranja:#E8710A; --laranja-texto:#C2560C;
+  --preto:#191B23; --marinho:#0027BD; --azul:#111799; --azul-claro:#44495C;
+  --linha:#E2E5F0; --tint:#E2E5F0; --zebra:#f7fafc; --laranja:#FE952B; --laranja-texto:#C2560C;
   --atencao-fundo:#ffedd5; --atencao-borda:#f59e0b; --atencao-texto:#9a3412;
-  --graf-anterior:#A7B5CB; --graf-atual:#1A2740; --op-medio:#C9D6E3;
+  --graf-anterior:#A7B5CB; --graf-atual:#0027BD; --op-medio:#C9D6E3;
   /* apelidos usados pelo layout */
-  --ink:#1f2d3d; --muted:#64748b; --line:var(--linha); --bg:#FFFFFF; --panel:#f8fafc;
+  --ink:#191B23; --muted:#44495C; --line:var(--linha); --bg:#FFFFFF; --panel:#f8fafc;
   --b900:var(--marinho); --b700:var(--azul); --b500:var(--graf-atual); --b300:var(--op-medio); --b100:var(--tint);
   --display:'IBM Plex Sans','Segoe UI',Arial,sans-serif; --body:'IBM Plex Sans','Segoe UI',Arial,sans-serif;
   --cond:'IBM Plex Sans Condensed','IBM Plex Sans','Segoe UI',Arial,sans-serif;
@@ -27,7 +27,7 @@
 html,body{margin:0;background:var(--bgsite);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;color-scheme:light}
 .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 56px}
 /* cabeçalho do site (casca) com o botão de pasta */
-.topo{background:linear-gradient(120deg,#102840,#174f70);color:#fff}
+.topo{background:linear-gradient(120deg,#111799,#0027BD);color:#fff}
 .topo .in{max-width:1180px;margin:0 auto;padding:22px 20px 18px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 .eyebrow{color:#9fe1e7;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
@@ -49,12 +49,12 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .atual[hidden]{display:none}
 .atual .bk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .atual .bk i{width:9px;height:9px;border-radius:50%;flex:none;background:#16a34a}
-.atual .bk.v i{background:#E8710A;box-shadow:0 0 0 2px #fff}
+.atual .bk.v i{background:#FE952B;box-shadow:0 0 0 2px #fff}
 .atual .bk.v{text-decoration:underline dotted;text-underline-offset:3px}
 .atual.ok{background:#dcfce7;color:#166534;border-color:#86efac}
 .atual.velho{background:#ffedd5;color:#9a3412;border-color:#f59e0b;animation:pisca 1.4s ease-in-out infinite}
 .atual small{font-weight:400}
-@keyframes pisca{50%{background:#fdba74;border-color:#E8710A}}
+@keyframes pisca{50%{background:#fdba74;border-color:#FE952B}}
 @media (prefers-reduced-motion:reduce){.atual.velho{animation:none}}
 /* Radar: visões por comportamento de pagamento */
 .radar{margin:0 0 26px}.radar[hidden]{display:none}
@@ -83,7 +83,7 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rec .tt{border:1px solid var(--line);border-left:4px solid #16a34a;border-radius:8px;padding:8px 12px}
 .rec .tt.v{border-left-color:var(--marinho)}
 .rec .tt .l{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--azul-claro)}
-.rec .tt.p{border-left-color:#16a5b8}
+.rec .tt.p{border-left-color:#17E3CB}
 .rec .tot{font-size:12px;color:var(--muted)}.rec .tot b{color:var(--ink);font-variant-numeric:tabular-nums}
 .rec svg{width:100%;height:auto;display:block;overflow:visible}
 .rec svg text{font:12px var(--body);fill:var(--ink)}.rec svg text.b{font-weight:700}.rec svg text.m{fill:var(--muted);font-size:11px}
@@ -114,7 +114,7 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 @media (max-width:980px){.rcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pbar{flex-basis:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
 .pbar[hidden]{display:none}
-.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a5b8,#7ee0bc);border-radius:999px;transition:width .2s}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#17E3CB,#9DEEE7);border-radius:999px;transition:width .2s}
 /* estado vazio: antes de conectar a pasta */
 .vazio{max-width:760px;margin:12px auto 36px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--marinho);border-radius:12px;padding:24px 26px}
 .vazio h2{font-family:var(--display);color:var(--marinho);margin:0 0 8px;font-size:19px}
@@ -431,10 +431,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=21"></script>
-<script src="assets/pasta-conectada.js?v=21"></script>
-<script src="assets/bases-excel.js?v=21"></script>
-<script src="assets/bases-brutas.js?v=21"></script>
+<script src="assets/xlsx_mini.js?v=22"></script>
+<script src="assets/pasta-conectada.js?v=22"></script>
+<script src="assets/bases-excel.js?v=22"></script>
+<script src="assets/bases-brutas.js?v=22"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -666,7 +666,7 @@ function usarRadar(R){
 function drawRec(){
   const el=$('rrec'),R=RD.rec;if(!R||!R.n1){el.hidden=true;return;}
   el.hidden=false;const [m0,m1,m2]=RD.nomes,a1=ABM[+RD.meses[1].slice(5)-1],a2=ABM[+RD.meses[2].slice(5)-1];
-  const G=[['Recuperaram','pagaram em '+a2+' e estão sem débito vencido','#16a34a'],['Pagaram parte','pagaram em '+a2+', mas ainda têm débito vencido','#16a5b8'],['Ainda não pagaram','sem pagamento em '+a2+' e com débito vencido','#E8710A'],['Sem débito vencido','não pagaram, mas não têm conta vencida','#0027BD']];
+  const G=[['Recuperaram','pagaram em '+a2+' e estão sem débito vencido','#16a34a'],['Pagaram parte','pagaram em '+a2+', mas ainda têm débito vencido','#17E3CB'],['Ainda não pagaram','sem pagamento em '+a2+' e com débito vencido','#FE952B'],['Sem débito vencido','não pagaram, mas não têm conta vencida','#0027BD']];
   const W=700,H=168,top=6,x1=196,x2=470,nw=10,gap=8,ok=G.map((g,i)=>R.g[i]>0);
   const k=(H-gap*(ok.filter(Boolean).length-1))/R.n1;let yl=top,yr=top,lk='',nd='',lb='';
   [3,0,1,2].forEach(i=>{const g=G[i];if(!ok[i])return;const h=Math.max(2,R.g[i]*(H/R.n1)),hr=Math.max(2,R.g[i]*k),xm=(x1+nw+x2)/2;
