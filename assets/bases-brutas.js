@@ -357,7 +357,9 @@
           }
           // lista de quem pagou pendências no mês (recuperou = 0, pagou parte = 1)
           // ra = referências da janela vencidas e em aberto [ciclo, valor]; ou = outras contas vencidas (Saldo de contas além dessas)
-          if (gi < 2) rec.lista.push({ l, c: o.c, z: o.z, k: k || "SEM CATEGORIA", g: gi, nf: o.nfs ? o.nfs.size : 0, v: U.r2(o.rp), sd, tt: o.tt ? 1 : 0,
+          // v27: todos os grupos entram na lista (base completa e popup de "ainda não pagaram"); dv = débito vencido, vo/vd = pago em M-2 e em M
+          rec.lista.push({ l, c: o.c, z: o.z, k: k || "SEM CATEGORIA", g: gi, nf: o.nfs ? o.nfs.size : 0, v: gi < 2 ? U.r2(o.rp) : 0, sd, tt: o.tt ? 1 : 0,
+            dv: U.r2(Math.max(sd, aberto)), vo: U.r2(o.vm[0]), vd: U.r2(o.vm[2]),
             ra: REFS.map((c, j) => [c.slice(5) + "/" + c.slice(2, 4), fr[j][2], fr[j][3]]).filter((x) => x[2] === 0).map((x) => [x[0], x[1]]),
             ou: U.r2(Math.max(0, sd - aberto)), nc: sd > 0 ? Math.round(s0.nc) : 0 });
         }
@@ -416,7 +418,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb13"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb14"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };
