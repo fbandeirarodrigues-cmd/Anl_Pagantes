@@ -60,3 +60,7 @@
 - v26 – Recuperação com contexto do todo: barras 100% de clientes e de R$ arrecadado no mês de partida (pagaram nos 2 meses ×
   os 4 grupos de quem não pagou em M-1), legenda com quantidade, R$ e % de cada grupo, e a frase-resumo (quanto quem parou
   pagava e quanto já voltou em pendências). Leitor guarda o valor pago por mês (`rec.vo0`, `vp1`, `vo`, `vd`). Cache `bb13`, `?v=27`.
+- v27 – Recuperação: botão "Baixar base completa" acima do Sankey (todos os clientes que pagaram em M-2 e não pagaram em M-1,
+  com a situação em M, pago em M-2 e em M, valor recuperado, débito vencido, faturas em aberto e saldo de contas); novo cartão
+  "Ainda não pagaram" com popup (Top 10 por débito vencido) e download do grupo; popup na cor do grupo (as mesmas do Sankey).
+  `rec.lista` passa a ter os 4 grupos (+ `dv`, `vo`, `vd`). Cache `bb14`, scripts `?v=28`.
