@@ -90,7 +90,13 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rec .tt.v{border-left-color:var(--marinho)}
 .rec .tt .l{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--azul-claro)}
 .rec .tt.p{border-left-color:#17E3CB}.rec .tt.n{border-left-color:#FE952B}
-.rec .hd .hh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rec .sk{min-width:0;align-self:stretch;display:flex;flex-direction:column}.rec .skt{margin:0 0 10px}.rec .sk svg{margin:auto 0}
+/* popup da recuperação na cor do grupo (as mesmas do Sankey); texto escuro para manter o contraste */
+#dlgRec[data-g="0"]{--gc:#16a34a}#dlgRec[data-g="1"]{--gc:#17E3CB}#dlgRec[data-g="2"]{--gc:#FE952B}
+#dlgRec[data-g] th{background:var(--gc);color:var(--preto)}
+#dlgRec[data-g] #dlgRecXl{background:var(--gc);color:var(--preto)}#dlgRec[data-g] #dlgRecXl:hover{filter:brightness(.92)}
+#dlgRec[data-g] .chip[aria-pressed=true]{background:var(--gc);border-color:var(--gc);color:var(--preto);box-shadow:none}
+#dlgRec[data-g]{border-top:6px solid var(--gc)}
 .rec .tot{font-size:12px;color:var(--muted)}.rec .tot b{color:var(--ink);font-variant-numeric:tabular-nums}
 .rec svg{width:100%;height:auto;display:block;overflow:visible}
 /* contexto (v26): barras 100% de clientes e R$ do mês de partida */
@@ -759,13 +765,13 @@ function drawRec(){
     const cy=yr+hr/2;lb+=`<text data-sg="${i}" x="${x2+nw+8}" y="${cy-2}" class="b">${g[0]} · ${nf.format(R.g[i])} <tspan class="m" dx="2">(${pct(R.g[i],R.n1)})</tspan></text><text x="${x2+nw+8}" y="${cy+12}" class="m">${esc(val||g[1])}</text>`;
     yl+=h;yr+=hr+gap;});
   const ln=`<rect x="${x1}" y="${top}" width="${nw}" height="${H}" rx="2" fill="var(--marinho)"/><text x="${x1-8}" y="${top+H/2-8}" text-anchor="end" class="b">Não pagaram em ${a1}</text><text x="${x1-8}" y="${top+H/2+8}" text-anchor="end">${nf.format(R.n1)} clientes</text><text x="${x1-8}" y="${top+H/2+23}" text-anchor="end" class="m">${pct(R.n1,R.n0)} dos que pagaram em ${ABM[+RD.meses[0].slice(5)-1]}</text>`;
-  el.innerHTML=`<div class="hd"><div class="hh"><h2>Recuperação em ${esc(m2)}</h2>${R.lista&&R.lista.length>=R.n1?`<button type="button" class="xbtn" id="recBase" title="Uma planilha com os ${nf.format(R.n1)} clientes que pagaram em ${esc(ABM[+RD.meses[0].slice(5)-1])} e não pagaram em ${esc(a1)}, com a situação de cada um em ${esc(a2)}">⬇ Baixar base completa</button>`:''}</div><div class="note">Dos ${nf.format(R.n0)} clientes que pagaram em ${esc(m0)}, ${nf.format(R.n1)} não pagaram em ${esc(m1)}. Veja o que cada um fez em ${esc(m2)}. Valor recuperado = pagamentos em ${esc(m2)} de referências anteriores (pendências).</div></div>
+  el.innerHTML=`<div class="hd"><h2>Recuperação em ${esc(m2)}</h2><div class="note">Dos ${nf.format(R.n0)} clientes que pagaram em ${esc(m0)}, ${nf.format(R.n1)} não pagaram em ${esc(m1)}. Veja o que cada um fez em ${esc(m2)}. Valor recuperado = pagamentos em ${esc(m2)} de referências anteriores (pendências).</div></div>
 ${ctxRec(R,G,a1,a2)}
 <div class="tl"><button type="button" class="tt" data-recg="0"${R.lista?'':' disabled'}><div class="l">Recuperados</div>${cardV(R.g[0],R.v[0])}<div class="s">${pct(R.g[0],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação integral de débitos</div>${R.lista?'<div class="ab">Ver Top 10 e baixar a base ›</div>':''}</button>
 <button type="button" class="tt p" data-recg="1"${R.lista?'':' disabled'}><div class="l">Pagaram parte</div>${cardV(R.g[1],R.v[1])}<div class="s">${pct(R.g[1],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação parcial de débitos</div>${R.lista?'<div class="ab">Ver faturas em aberto e baixar a base ›</div>':''}</button>
 <button type="button" class="tt n" data-recg="2"${R.lista&&R.lista.some(r=>r.g===2)?'':' disabled'}><div class="l">Ainda não pagaram</div>${cardV(R.g[2],R.v[2])}<div class="s">${pct(R.g[2],R.n1)} de quem não pagou em ${a1}</div><div class="d">Sem pagamento em ${a2}, com débito vencido</div>${R.lista&&R.lista.some(r=>r.g===2)?'<div class="ab">Ver lista e baixar a base ›</div>':''}</button>
 <div class="tot">Total recuperado em ${a2}<br><b>${nf.format(R.g[0]+R.g[1])} | ${mi(R.v[0]+R.v[1])}</b></div></div>
-<svg viewBox="0 0 ${W} ${H+top*2}" role="img" aria-label="Fluxo de recuperação: ${G.map((g,i)=>g[0]+' '+R.g[i]).join(', ')}">${lk}${ln}${nd}${lb}</svg>`;
+<div class="sk"><div class="skt">${R.lista&&R.lista.length>=R.n1?`<button type="button" class="xbtn" id="recBase" title="Uma planilha com os ${nf.format(R.n1)} clientes que pagaram em ${esc(ABM[+RD.meses[0].slice(5)-1])} e não pagaram em ${esc(a1)}, com a situação de cada um em ${esc(a2)}">⬇ Baixar base completa</button>`:''}</div><svg viewBox="0 0 ${W} ${H+top*2}" role="img" aria-label="Fluxo de recuperação: ${G.map((g,i)=>g[0]+' '+R.g[i]).join(', ')}">${lk}${ln}${nd}${lb}</svg></div>`;
 }
 /* Contexto da recuperação: o todo de quem pagou em M-2 (clientes e R$ arrecadado), em barras 100%, antes do Sankey (que amplia só quem não pagou em M-1) */
 function ctxRec(R,G,a1,a2){
@@ -808,6 +814,7 @@ function recLista(){const L=(RD&&RD.rec&&RD.rec.lista)||[];return L.filter(r=>r.
 function drawDlgRec(){
   const L=recLista(),a0=ABM[+RD.meses[0].slice(5)-1],a2=RD.nomes[2],np=RECG===2,tot=L.reduce((s,r)=>s+(np?(r.dv||0):r.v),0);
   document.querySelectorAll('[data-rg]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rg===RECG));
+  $('dlgRec').dataset.g=RECG; // cor do grupo = cor de saída do Sankey
   $('dlgRecH').textContent=RECG===1?'Pagaram parte das pendências em '+a2:np?'Ainda não pagaram em '+a2:'Clientes recuperados em '+a2;
   $('dlgRecHd').innerHTML='<tr><th>#</th><th>Matrícula</th><th>Nome</th><th>Cidade</th><th>Categoria</th>'+(np?'<th class="num">Pagou em '+esc(a0)+'</th><th class="num">Débito vencido</th>':'<th class="num">Faturas pagas (NF)</th><th class="num">Valor recuperado</th>')+'<th>Faturas em aberto</th><th class="num">Saldo de contas vencido</th><th class="num">Contas vencidas</th></tr>';
   $('dlgRecN').textContent=(np?'Top 10 por débito vencido entre '+nf.format(L.length)+' clientes · '+brl(tot)+' de débito vencido. Pagaram em '+a0+', não pagaram em '+RD.nomes[1]+' nem em '+a2+'.'
