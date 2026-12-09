@@ -64,3 +64,4 @@
   com a situação em M, pago em M-2 e em M, valor recuperado, débito vencido, faturas em aberto e saldo de contas); novo cartão
   "Ainda não pagaram" com popup (Top 10 por débito vencido) e download do grupo; popup na cor do grupo (as mesmas do Sankey).
   `rec.lista` passa a ter os 4 grupos (+ `dv`, `vo`, `vd`). Cache `bb14`, scripts `?v=28`.
+- v28 – Recuperação: tirado o botão "Baixar base completa"; tooltips nos cartões (Recuperados, Pagaram parte, Ainda não pagaram) explicando que o clique abre a lista e permite baixar em Excel; link dos cartões padronizado ("Ver clientes e baixar em Excel ›"). Scripts em ?v=29.

@@ -90,7 +90,12 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rec .tt.v{border-left-color:var(--marinho)}
 .rec .tt .l{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--azul-claro)}
 .rec .tt.p{border-left-color:#17E3CB}.rec .tt.n{border-left-color:#FE952B}
-.rec .sk{min-width:0;align-self:stretch;display:flex;flex-direction:column}.rec .skt{margin:0 0 10px}.rec .sk svg{margin:auto 0}
+.rec .sk{min-width:0}
+/* tooltip dos cartões da recuperação */
+.rec button.tt[data-tip]{position:relative}
+.rec button.tt[data-tip]::after{content:attr(data-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);z-index:20;width:max-content;max-width:240px;background:var(--marinho);color:#fff;font:500 12px/1.4 var(--body);padding:7px 10px;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;pointer-events:none;transition:opacity .12s}
+.rec button.tt[data-tip]::before{content:'';position:absolute;left:calc(100% + 5px);top:50%;transform:translateY(-50%);z-index:20;border:5px solid transparent;border-right-color:var(--marinho);border-left:0;opacity:0;pointer-events:none;transition:opacity .12s}
+.rec button.tt[data-tip]:hover::after,.rec button.tt[data-tip]:hover::before,.rec button.tt[data-tip]:focus-visible::after,.rec button.tt[data-tip]:focus-visible::before{opacity:1}
 /* popup da recuperação na cor do grupo (as mesmas do Sankey); texto escuro para manter o contraste */
 #dlgRec[data-g="0"]{--gc:#16a34a}#dlgRec[data-g="1"]{--gc:#17E3CB}#dlgRec[data-g="2"]{--gc:#FE952B}
 #dlgRec[data-g] th{background:var(--gc);color:var(--preto)}
@@ -334,6 +339,7 @@ td.num,.kpi .s,.col .top,.cl b,.r .t{font-family:var(--cond)}
 /* sem base SDC na pasta: esconde o que depende dela */
 body.semsdc #sdc,body.semsdc #sdl,body.semsdc .sdcRow,body.semsdc .sdcTxt,body.semsdc .fxf,body.semsdc .ms[data-k=fx],
 body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #lista th:nth-child(8),body.semsdc #lb td:nth-child(8){display:none}
+@media(max-width:760px){.rec button.tt[data-tip]::after,.rec button.tt[data-tip]::before{display:none}}
 </style>
 </head>
 <body>
@@ -514,10 +520,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=28"></script>
-<script src="assets/pasta-conectada.js?v=28"></script>
-<script src="assets/bases-excel.js?v=28"></script>
-<script src="assets/bases-brutas.js?v=28"></script>
+<script src="assets/xlsx_mini.js?v=29"></script>
+<script src="assets/pasta-conectada.js?v=29"></script>
+<script src="assets/bases-excel.js?v=29"></script>
+<script src="assets/bases-brutas.js?v=29"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -767,11 +773,11 @@ function drawRec(){
   const ln=`<rect x="${x1}" y="${top}" width="${nw}" height="${H}" rx="2" fill="var(--marinho)"/><text x="${x1-8}" y="${top+H/2-8}" text-anchor="end" class="b">Não pagaram em ${a1}</text><text x="${x1-8}" y="${top+H/2+8}" text-anchor="end">${nf.format(R.n1)} clientes</text><text x="${x1-8}" y="${top+H/2+23}" text-anchor="end" class="m">${pct(R.n1,R.n0)} dos que pagaram em ${ABM[+RD.meses[0].slice(5)-1]}</text>`;
   el.innerHTML=`<div class="hd"><h2>Recuperação em ${esc(m2)}</h2><div class="note">Dos ${nf.format(R.n0)} clientes que pagaram em ${esc(m0)}, ${nf.format(R.n1)} não pagaram em ${esc(m1)}. Veja o que cada um fez em ${esc(m2)}. Valor recuperado = pagamentos em ${esc(m2)} de referências anteriores (pendências).</div></div>
 ${ctxRec(R,G,a1,a2)}
-<div class="tl"><button type="button" class="tt" data-recg="0"${R.lista?'':' disabled'}><div class="l">Recuperados</div>${cardV(R.g[0],R.v[0])}<div class="s">${pct(R.g[0],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação integral de débitos</div>${R.lista?'<div class="ab">Ver Top 10 e baixar a base ›</div>':''}</button>
-<button type="button" class="tt p" data-recg="1"${R.lista?'':' disabled'}><div class="l">Pagaram parte</div>${cardV(R.g[1],R.v[1])}<div class="s">${pct(R.g[1],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação parcial de débitos</div>${R.lista?'<div class="ab">Ver faturas em aberto e baixar a base ›</div>':''}</button>
-<button type="button" class="tt n" data-recg="2"${R.lista&&R.lista.some(r=>r.g===2)?'':' disabled'}><div class="l">Ainda não pagaram</div>${cardV(R.g[2],R.v[2])}<div class="s">${pct(R.g[2],R.n1)} de quem não pagou em ${a1}</div><div class="d">Sem pagamento em ${a2}, com débito vencido</div>${R.lista&&R.lista.some(r=>r.g===2)?'<div class="ab">Ver lista e baixar a base ›</div>':''}</button>
+<div class="tl"><button type="button" class="tt" data-recg="0"${R.lista?' data-tip="Clique para ver os 10 clientes que mais pagaram e baixar a lista completa em Excel"':' disabled'}><div class="l">Recuperados</div>${cardV(R.g[0],R.v[0])}<div class="s">${pct(R.g[0],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação integral de débitos</div>${R.lista?'<div class="ab">Ver clientes e baixar em Excel ›</div>':''}</button>
+<button type="button" class="tt p" data-recg="1"${R.lista?' data-tip="Clique para ver quem pagou só parte, o que ainda está em aberto, e baixar a lista completa em Excel"':' disabled'}><div class="l">Pagaram parte</div>${cardV(R.g[1],R.v[1])}<div class="s">${pct(R.g[1],R.n1)} de quem não pagou em ${a1}</div><div class="d">Quitação parcial de débitos</div>${R.lista?'<div class="ab">Ver clientes e baixar em Excel ›</div>':''}</button>
+<button type="button" class="tt n" data-recg="2"${R.lista&&R.lista.some(r=>r.g===2)?' data-tip="Clique para ver os 10 maiores débitos e baixar a lista completa em Excel"':' disabled'}><div class="l">Ainda não pagaram</div>${cardV(R.g[2],R.v[2])}<div class="s">${pct(R.g[2],R.n1)} de quem não pagou em ${a1}</div><div class="d">Sem pagamento em ${a2}, com débito vencido</div>${R.lista&&R.lista.some(r=>r.g===2)?'<div class="ab">Ver clientes e baixar em Excel ›</div>':''}</button>
 <div class="tot">Total recuperado em ${a2}<br><b>${nf.format(R.g[0]+R.g[1])} | ${mi(R.v[0]+R.v[1])}</b></div></div>
-<div class="sk"><div class="skt">${R.lista&&R.lista.length>=R.n1?`<button type="button" class="xbtn" id="recBase" title="Uma planilha com os ${nf.format(R.n1)} clientes que pagaram em ${esc(ABM[+RD.meses[0].slice(5)-1])} e não pagaram em ${esc(a1)}, com a situação de cada um em ${esc(a2)}">⬇ Baixar base completa</button>`:''}</div><svg viewBox="0 0 ${W} ${H+top*2}" role="img" aria-label="Fluxo de recuperação: ${G.map((g,i)=>g[0]+' '+R.g[i]).join(', ')}">${lk}${ln}${nd}${lb}</svg></div>`;
+<div class="sk"><svg viewBox="0 0 ${W} ${H+top*2}" role="img" aria-label="Fluxo de recuperação: ${G.map((g,i)=>g[0]+' '+R.g[i]).join(', ')}">${lk}${ln}${nd}${lb}</svg></div>`;
 }
 /* Contexto da recuperação: o todo de quem pagou em M-2 (clientes e R$ arrecadado), em barras 100%, antes do Sankey (que amplia só quem não pagou em M-1) */
 function ctxRec(R,G,a1,a2){
@@ -847,7 +853,6 @@ document.addEventListener('click',e=>{
   const g=e.target.closest('[data-rg]');if(g){RECG=+g.dataset.rg;drawDlgRec();return;}
   if(e.target.id==='dlgRecX'||e.target.id==='dlgRec')$('dlgRec').close();
   if(e.target.closest('#dlgRecXl'))exportRec();
-  if(e.target.closest('#recBase'))exportRec(1);
 });
 function radarLista(i){const st=RS[i],q=st.q;return st.L.filter(r=>(!st.z||r.z===st.z)&&(!st.k||r.k===st.k)&&(!q||(r.c+' '+r.l).toLowerCase().includes(q))).sort((a,b)=>(b.ft||0)-(a.ft||0)||b.dv-a.dv);}
 function drawRadar(i){
