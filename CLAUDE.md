@@ -5,8 +5,8 @@ Projeto de cobrança de água (ver README.md, docs/REGRAS.md, docs/DADOS.md). Id
 ## Painel (index.html, publicado no GitHub Pages)
 - Repositório PÚBLICO: o HTML não pode ter nenhum dado (nem agregados, nem nomes do Top 10).
   Tudo vem da pasta conectada (HOST_BASES). Fonte principal (v10): bases brutas lidas por `assets/bases-brutas.js`
-  (arrecadação mensal CSV, Fatura de ciclo CSV, SDC opcional; reconhecidas pelo cabeçalho). Filtro: Superintendência
-  Leste; chave = ligação (nome diferente → `tt`, aviso de troca de titular); hoje = data do dia; períodos em `D.per`
+  (arrecadação mensal CSV, vários arquivos por mês somados, ex. R1 + R4; Fatura de ciclo CSV; SDC opcional; reconhecidas pelo cabeçalho;
+  base de matrículas opcional em BD_MATRICULAS). Filtro: Superintendência Leste (pela base de matrículas; sem ela, pelas 5 zonas); chave = ligação (nome diferente → `tt`, aviso de troca de titular); hoje = data do dia; períodos em `D.per`
   aplicados por `aplicaPer` nos `[data-p]`; sem SDC → `body.semsdc`.
   Aviso de atualização no topo (`#atual`, `avisoAtual()` a partir de `D.per.arqs`: arr/fat/sdc): verde = 3 bases de hoje, laranja piscando = desatualizadas.
   Sanfonas (v22): `poeTg()` põe o botão de abrir/fechar (`.tg`, tooltip em CSS) em todo `details.accs>summary`; no radar o `.acts` do summary já traz Excel + `TG()` (clique no Excel usa preventDefault para não abrir/fechar).

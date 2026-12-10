@@ -32,6 +32,11 @@ se o arquivo for salvo por um programa que não grava esses valores, abra e salv
 `assets/bases-brutas.js` reconhece os arquivos pelo cabeçalho (não pelo nome):
 - Arrecadação (CSV `;`, windows-1252): Ligação, Nome Cliente, Zona, Situação, Val. Autenticado, Data Crédito,
   Mês/Ano Ref., Tipo, Vencimento, Classificação. O mês do arquivo é a moda da Data Crédito (ou `AA.MM` do nome).
+  O mês pode ter vários arquivos (ex.: "26.12 - Acomp. de Arrecadação R1" e "... R4"): todos são somados.
+- Base de matrículas (opcional, xlsx na pasta "BD_MATRICULAS" ou com nome iniciando em "Base_Mat"): NUM_LIGACAO,
+  SUPERINTENDENCIA, CIDADE. Com ela, a Leste é decidida pela ligação (SUPERINTENDENCIA = LESTE), o que inclui clientes
+  da Leste que pagam pela arrecadação de outra regional (R4); ligação fora da base cai na regra das 5 zonas.
+  A zona exibida passa a ser a CIDADE da base.
 - Fatura de ciclo (CSV UTF-8 com `sep=;`): Ligação, Nome Cliente, Valor Parcela (somado por ligação), Data de
   Vencimento (maior), Referência de Leitura (define o ciclo), Situação da Ligação, Categoria, Bairro, Endereço, Entrega.
 - Saldo de contas / SDC (xlsx na pasta "SDC - Att" — "Saldo de contas - Vencido.xlsx", substituído todo dia, aba Query1 com

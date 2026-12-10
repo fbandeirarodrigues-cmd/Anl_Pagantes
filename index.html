@@ -520,10 +520,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=29"></script>
-<script src="assets/pasta-conectada.js?v=29"></script>
-<script src="assets/bases-excel.js?v=29"></script>
-<script src="assets/bases-brutas.js?v=29"></script>
+<script src="assets/xlsx_mini.js?v=30"></script>
+<script src="assets/pasta-conectada.js?v=30"></script>
+<script src="assets/bases-excel.js?v=30"></script>
+<script src="assets/bases-brutas.js?v=30"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -960,7 +960,8 @@ async function processa(r){
     const mb=await doBrutas(r);
     if(mb){
       aplicar({D:mb.D,SD:mb.SD,R:mb.R||null},mb.DATA,mb.DATA2);conectado(r,mb.D.per.fontes||[]);
-      if(mb.D.per.semMesAtual)aviso('Atenção: não encontrei a arrecadação de '+mb.D.per.mesAtual+' na pasta. Sem ela, ninguém aparece como "pagou em '+mb.D.per.abAtual+'".',true);
+      if(mb.D.per.bdMotivo)aviso('Base de matrículas não usada ('+mb.D.per.bdMotivo+'): a Leste foi separada pela zona da arrecadação.',true);
+      else if(mb.D.per.semMesAtual)aviso('Atenção: não encontrei a arrecadação de '+mb.D.per.mesAtual+' na pasta. Sem ela, ninguém aparece como "pagou em '+mb.D.per.abAtual+'".',true);
       else if(mb.SD.sem){
         const xl=r.arquivos.filter(a=>/\.xls[xmb]?$/i.test(a.nome)).map(a=>a.nome);
         aviso('Saldo de contas não encontrado: as partes de saldo vencido total ficam escondidas. Coloque o "Saldo de contas - Vencido.xlsx" dentro da pasta "SDC - Att".'
@@ -969,7 +970,7 @@ async function processa(r){
       return;
     }
     // 2º: o Excel do acompanhamento (o que tiver "acompanhamento" no nome; senão o maior .xlsx)
-    const xs=r.arquivos.filter(a=>/\.xlsx$/i.test(a.nome)&&!base(a).startsWith('~$')&&!(window.BasesBrutas&&BasesBrutas.ehSdcXlsx(a.nome))&&!/^sdc/i.test(base(a)))
+    const xs=r.arquivos.filter(a=>/\.xlsx$/i.test(a.nome)&&!base(a).startsWith('~$')&&!(window.BasesBrutas&&(BasesBrutas.ehSdcXlsx(a.nome)||BasesBrutas.ehBdXlsx(a.nome)))&&!/^sdc/i.test(base(a)))
       .sort((a,b)=>(/acompanhamento/i.test(base(b))-/acompanhamento/i.test(base(a)))||((b.modificado||0)-(a.modificado||0))||((b.tamanho||0)-(a.tamanho||0)));
     let erroX=null;
     for(const x of xs){
@@ -1049,7 +1050,7 @@ async function arquivoAtual(it){
 }
 async function doBrutas(r){
   if(typeof BasesBrutas==='undefined')return null;
-  const cands=r.arquivos.filter(a=>/\.(csv|txt)$/i.test(a.nome)||BasesBrutas.ehSdcXlsx(a.nome));
+  const cands=r.arquivos.filter(a=>/\.(csv|txt)$/i.test(a.nome)||BasesBrutas.ehSdcXlsx(a.nome)||BasesBrutas.ehBdXlsx(a.nome));
   if(!cands.length)return null;
   aviso('Procurando as bases de arrecadação e faturamento...');
   for(const it of cands){const f=await arquivoAtual(it);it.arquivo=f;if(f&&f.size!=null){it.tamanho=f.size;if(f.lastModified)it.modificado=new Date(f.lastModified);}}

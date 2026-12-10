@@ -107,13 +107,18 @@
     return /\.xlsx$/i.test(nome) && !nome.startsWith("~$") && (/^(sdc|saldo[\s_-]*de[\s_-]*contas)/i.test(nome) || /(^|\/)sdc[^/]*\//i.test(c));
   }
   /* ---------------- identificar os arquivos da pasta ---------------- */
+  /* base de matrículas (superintendência de cada ligação): pasta "BD_MATRICULAS" ou nome começando com "Base_Mat" */
+  function ehBdXlsx(caminho) {
+    const c = String(caminho).replace(/\\/g, "/"), nome = c.split("/").pop();
+    return /\.xlsx$/i.test(nome) && !nome.startsWith("~$") && (/^base[\s_.-]*mat/i.test(nome) || /(^|\/)bd[\s_-]*matr[^/]*\//i.test(c));
+  }
   async function identificar(arquivos) {
-    const arr = [], fat = [], sdc = [];
+    const arr = [], fat = [], sdc = [], bd = [];
     for (const it of arquivos) {
       const nome = it.nome.split("/").pop(), low = nome.toLowerCase();
       if (low.startsWith("~$")) continue;
       // SDC em xlsx: nome começa com "SDC" ou "Saldo de contas", ou o arquivo está numa pasta "SDC..." (ex.: "SDC - Att/Saldo de contas - Vencido.xlsx")
-      if (/\.xlsx$/i.test(nome)) { if (ehSdcXlsx(it.nome)) sdc.push({ it, tipo: "xlsx" }); continue; }
+      if (/\.xlsx$/i.test(nome)) { if (ehBdXlsx(it.nome)) bd.push({ it }); else if (ehSdcXlsx(it.nome)) sdc.push({ it, tipo: "xlsx" }); continue; }
       if (!/\.(csv|txt)$/i.test(nome)) continue;
       let h; try { h = await cabecalho(it.arquivo); } catch (e) { continue; }
       const c = h.cab;
@@ -130,11 +135,12 @@
         if (ciclo) fat.push({ it, h, ciclo });
       } else if (c.includes("numligacao") && c.includes("saldototal")) sdc.push({ it, h, tipo: "csv" });
     }
-    // mesmo mês em mais de uma pasta: fica o arquivo mais recente. Fatura: o ciclo pode ter vários arquivos (somados);
+    // Arrecadação e fatura: o mês/ciclo pode ter vários arquivos (ex.: arrecadação R1 + R4; fatura 401 a 421 + 65), todos somados;
     // o mesmo arquivo (mesmo nome) em duas pastas conta uma vez só, o mais recente.
     const recente = (L, k) => { const m = new Map(); L.forEach((x) => { const o = m.get(k(x)); if (!o || (x.it.modificado || 0) > (o.it.modificado || 0)) m.set(k(x), x); }); return [...m.values()]; };
     const base = (x) => x.it.nome.split("/").pop().toLowerCase();
-    return { arr: recente(arr, (x) => x.mes).sort((a, b) => a.mes.localeCompare(b.mes)),
+    return { arr: recente(arr, (x) => x.mes + "|" + base(x)).sort((a, b) => a.mes.localeCompare(b.mes) || base(a).localeCompare(base(b))),
+      bd: bd.sort((a, b) => (b.it.modificado || 0) - (a.it.modificado || 0)),
       fat: recente(fat, (x) => x.ciclo + "|" + base(x)).sort((a, b) => a.ciclo.localeCompare(b.ciclo) || base(a).localeCompare(base(b))),
       sdc: sdc.sort((a, b) => (b.it.modificado || 0) - (a.it.modificado || 0)) };
   }
@@ -159,31 +165,54 @@
     if (!Bs.length) { const C0 = mesSeg(W[0]); throw new Error("falta a Fatura de ciclo " + C0.slice(5) + "-" + C0.slice(0, 4) + " (ciclo seguinte a " + MESES[+W[0].slice(5) - 1] + ", mês mais antigo da arrecadação)"); }
     const B = Bs.includes(op.base) ? op.base : Bs[0], C = mesSeg(B), FC = id.fat.filter((x) => x.ciclo === C);
     const F = FC[0];
-    const aBase = id.arr.find((x) => x.mes === B);
-    const aAtu = id.arr.find((x) => x.mes === C), aDep = id.arr.filter((x) => x.mes >= C);
+    const aBase = id.arr.filter((x) => x.mes === B);
+    const aAtu = id.arr.some((x) => x.mes === C), aDep = id.arr.filter((x) => x.mes >= C);
     const aPre = id.arr.filter((x) => W.includes(x.mes) && x.mes < B); // meses da janela antes de B: lidos só para o radar
     // ciclos de fatura usados no radar: do ciclo seguinte ao 1º mês da janela em diante (no máximo 3); não dependem de B
     const REFS = [...new Set(id.fat.map((x) => x.ciclo))].filter((c) => c >= mesSeg(W[0])).slice(0, 3);
     const fatArqs = id.fat.filter((x) => REFS.includes(x.ciclo));
     let S = id.sdc[0] || null;
+    const BDA = id.bd[0] || null;
 
     const hojeD = op.hoje || new Date(), hoje = hojeD.getFullYear() + "-" + p2(hojeD.getMonth() + 1) + "-" + p2(hojeD.getDate());
     const mC = +C.slice(5), aC = +C.slice(0, 4), mB = +B.slice(5), aB = +B.slice(0, 4), refC = p2(mC) + "/" + aC, ini = C + "-01";
-    const blobs = { pre: await Promise.all(aPre.map((x) => arquivo(x.it))), base: await arquivo(aBase.it), dep: await Promise.all(aDep.map((x) => arquivo(x.it))), fat: await Promise.all(fatArqs.map((x) => arquivo(x.it))), sdc: S ? await Promise.resolve().then(() => arquivo(S.it)).catch(() => null) : null };
-    const total = blobs.pre.reduce((a, b) => a + b.size, 0) + blobs.base.size + blobs.dep.reduce((a, b) => a + b.size, 0) + blobs.fat.reduce((a, b) => a + b.size, 0) + (blobs.sdc ? blobs.sdc.size : 0) || 1;
+    const blobs = { pre: await Promise.all(aPre.map((x) => arquivo(x.it))), base: await Promise.all(aBase.map((x) => arquivo(x.it))), bd: BDA ? await Promise.resolve().then(() => arquivo(BDA.it)).catch(() => null) : null, dep: await Promise.all(aDep.map((x) => arquivo(x.it))), fat: await Promise.all(fatArqs.map((x) => arquivo(x.it))), sdc: S ? await Promise.resolve().then(() => arquivo(S.it)).catch(() => null) : null };
+    const total = blobs.pre.reduce((a, b) => a + b.size, 0) + blobs.base.reduce((a, b) => a + b.size, 0) + (blobs.bd ? blobs.bd.size : 0) + blobs.dep.reduce((a, b) => a + b.size, 0) + blobs.fat.reduce((a, b) => a + b.size, 0) + (blobs.sdc ? blobs.sdc.size : 0) || 1;
     let feito = 0; const avanca = (t) => (l) => prog(t, Math.min(0.99, (feito + l) / total));
+
+    /* 0) base de matrículas (opcional): superintendência e cidade de cada ligação. Com ela, a Leste é decidida pela ligação
+       (vale para clientes da Leste que aparecem na arrecadação de outra regional, ex.: R4); ligação fora da base cai na regra da zona. */
+    const bdSup = new Map(); let bdNome = "", bdMotivo = "";
+    if (BDA && !blobs.bd) bdMotivo = 'não consegui abrir "' + BDA.it.nome.split("/").pop() + '"';
+    else if (BDA) try {
+      const ent = await BE.zipEntradas(blobs.bd), abas = await BE.caminhosAbas(blobs.bd, ent), sst = await BE.lerShared(blobs.bd, ent);
+      let mp = null; const cache = new Map();
+      await BE.lerAba(blobs.bd, ent, sst, Object.values(abas)[0], null, (o) => {
+        if (!mp) { const m = {}; Object.entries(o).forEach(([c, v]) => { m[norm(v)] = c; }); if (m.numligacao && m.superintendencia) mp = m; return; }
+        let l = o[mp.numligacao]; if (l == null) return; l = typeof l === "number" ? String(Math.round(l)) : String(l).trim();
+        const su = String(o[mp.superintendencia] || "").trim().toUpperCase(), ci = mp.cidade ? String(o[mp.cidade] || "").trim() : "";
+        const k = su + "|" + ci; let v = cache.get(k); if (!v) { v = { leste: su === "LESTE", ci }; cache.set(k, v); }
+        bdSup.set(l, v);
+      }, (l, t) => prog("Lendo a base de matrículas...", Math.min(0.99, blobs.bd.size * l / (t || 1) / total)));
+      if (!mp) { bdMotivo = '"' + BDA.it.nome.split("/").pop() + '" não tem as colunas NUM_LIGACAO e SUPERINTENDENCIA'; bdSup.clear(); }
+      else bdNome = BDA.it.nome.split("/").pop();
+      feito += blobs.bd.size;
+    } catch (e) { bdMotivo = 'erro ao ler "' + BDA.it.nome.split("/").pop() + '": ' + (e && e.message || e); bdSup.clear(); }
+    const daLeste = (l, z) => { const b = bdSup.get(l); return b ? b.leste : ZONAS_OK.has(zonaCod(z)); };
+    const zonaDe = (l, z) => { const b = bdSup.get(l); return U.zonaNome(b && b.ci ? b.ci : z); };
 
     /* radar: todos os pagantes da Leste na janela. Cada pagamento conta só no arquivo do seu mês (evita duplicar). */
     const rd = new Map(); // ligação -> { c, z, cl, tt, pm (bits dos meses de W), pr: { ciclo: pago da referência } }
     const radar = (f, h, mesArq) => {
       const iL2 = h[0], iDc2 = h[1], iVa2 = h[2], iZ2 = h[3], iS2 = h[4], iCli2 = h[5], iMes2 = h[6], iAno2 = h[7], iCl2 = h[8], iN2 = h[9];
-      if (!ZONAS_OK.has(zonaCod(f[iZ2]))) return;
+      const l = String(f[iL2]).trim();
+      if (!daLeste(l, f[iZ2])) return;
       const va = num(f[iVa2]); if (!(va > 0) || !VALIDO.has(String(f[iS2]).trim().toLowerCase())) return;
       const dm = data(f[iDc2]).slice(0, 7); if (dm !== mesArq) return;
       const bit = W.indexOf(dm); if (bit < 0) return;
-      const l = String(f[iL2]).trim(), nome = String(f[iCli2]).trim();
+      const nome = String(f[iCli2]).trim();
       let o = rd.get(l);
-      if (!o) { o = { c: nome, z: U.zonaNome(f[iZ2]), cl: iCl2 >= 0 ? String(f[iCl2] || "").trim() : "", tt: false, pm: 0, pr: {}, rp: 0, vm: W.map(() => 0) }; rd.set(l, o); }
+      if (!o) { o = { c: nome, z: zonaDe(l, f[iZ2]), cl: iCl2 >= 0 ? String(f[iCl2] || "").trim() : "", tt: false, pm: 0, pr: {}, rp: 0, vm: W.map(() => 0) }; rd.set(l, o); }
       else if (nome && norm(nome) !== norm(o.c)) o.tt = true;
       o.pm |= 1 << bit; o.vm[bit] += va; // valor pago em cada mês (contexto da recuperação)
       const ref = String(f[iAno2]).trim() + "-" + p2(+f[iMes2]);
@@ -203,24 +232,27 @@
       feito += blobs.pre[j].size;
     }
     /* 1) mês base: quem pagou (chave ligação|cliente) */
-    const hA = aBase.h.cab, iL = col(hA, "Nº Ligação"), iMes = col(hA, "Mês"), iAno = col(hA, "Ano"), iV = col(hA, "Vencimento"), iDc = col(hA, "Data Crédito"),
+    const base = new Map(); // ligação -> { l, c, z, nf (maior venc. NF mensal), pa (maior venc. parcela/avulsa), cl }
+    for (let j = 0; j < aBase.length; j++) {
+    const hA = aBase[j].h.cab, iL = col(hA, "Nº Ligação"), iMes = col(hA, "Mês"), iAno = col(hA, "Ano"), iV = col(hA, "Vencimento"), iDc = col(hA, "Data Crédito"),
       iVa = col(hA, "Val. Autenticado"), iZ = col(hA, "Zona (Localidade)"), iCl = col(hA, "Classificação"), iCli = col(hA, "Cliente"), iT = col(hA, "Tipo Fatura"), iS = col(hA, "Situação Pagto");
     if ([iL, iMes, iAno, iV, iDc, iVa, iZ, iCli, iT, iS].some((i) => i < 0)) throw new Error("o Acompanhamento de Arrecadação não tem as colunas esperadas");
     // Chave = Nº da ligação (matrícula). O nome é só informação: se mudar depois, marca possível troca de titular.
-    const base = new Map(); // ligação -> { l, c, z, nf (maior venc. NF mensal), pa (maior venc. parcela/avulsa), cl }
     const crB = colsRadar(hA);
-    await lerCsv(blobs.base, aBase.h, (f) => {
+    await lerCsv(blobs.base[j], aBase[j].h, (f) => {
       radar(f, crB, B);
-      if (!ZONAS_OK.has(zonaCod(f[iZ]))) return;
+      const l = String(f[iL]).trim();
+      if (!daLeste(l, f[iZ])) return;
       if (!VALIDO.has(String(f[iS]).trim().toLowerCase()) || !(num(f[iVa]) > 0)) return;
       if (data(f[iDc]).slice(0, 7) !== B) return;
-      const l = String(f[iL]).trim(), c = String(f[iCli]).trim(), v = data(f[iV]);
+      const c = String(f[iCli]).trim(), v = data(f[iV]);
       let o = base.get(l);
-      if (!o) { o = { l, c, z: U.zonaNome(f[iZ]), nf: "", pa: "", cl: "", tt: false }; base.set(l, o); }
+      if (!o) { o = { l, c, z: zonaDe(l, f[iZ]), nf: "", pa: "", cl: "", tt: false }; base.set(l, o); }
       if (String(f[iT]).toUpperCase().indexOf("NOTA FISCAL MENSAL") >= 0) { if (v > o.nf) o.nf = v; } else if (v > o.pa) o.pa = v;
       if (!o.cl && iCl >= 0) o.cl = String(f[iCl] || "").trim();
     }, avanca("Lendo a arrecadação de " + MESES[mB - 1] + "..."));
-    feito += blobs.base.size;
+    feito += blobs.base[j].size;
+    }
     if (!base.size) throw new Error("nenhum pagamento válido em " + MESES[mB - 1] + " nas zonas do painel");
 
     /* 2) mês da fatura em diante: pagou no mês? pago da referência C */
@@ -388,18 +420,18 @@
       corte: corte ? br(corte).slice(0, 5) : "", corteAno: br(corte),
       diaPos: corte ? br(new Date(Date.parse(corte + "T00:00:00Z") + 86400000).toISOString().slice(0, 10)).slice(0, 5) : "",
       sdcData: S ? sdcData : "", sdcDia: S ? sdcData.slice(0, 5) : "",
-      fontes: [...aPre.map((a) => a.it.nome), aBase.it.nome, ...aDep.map((a) => a.it.nome), ...fatArqs.map((x) => x.it.nome)].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()),
-      semMesAtual: !aAtu, sdcMotivo,
+      fontes: [...aPre.map((a) => a.it.nome), ...aBase.map((a) => a.it.nome), ...aDep.map((a) => a.it.nome), ...fatArqs.map((x) => x.it.nome)].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()),
+      semMesAtual: !aAtu, sdcMotivo, bd: bdNome, bdMotivo,
       // meses que podem ser escolhidos como comparação no detalhe (B → fatura B + 1)
       base: B, bases: Bs.map((m) => { const c = mesSeg(m); return { mes: m, nome: MESES[+m.slice(5) - 1], ab: AB[+m.slice(5) - 1], ciclo: c.slice(5) + "/" + c.slice(2, 4), abC: AB[+c.slice(5) - 1] }; }),
       // datas dos arquivos (modificação), para o aviso "bases atualizadas hoje?"; diario = precisa ser de hoje
       // 3 bases do dia: arrecadação do mês, faturamento (prévia) do ciclo mais recente e saldo de contas
       arqs: (() => {
         const md = (it) => (it.modificado ? dia(new Date(it.modificado)) : "");
-        const aM = id.arr[id.arr.length - 1], cU = id.fat[id.fat.length - 1].ciclo, fU = id.fat.filter((x) => x.ciclo === cU);
+        const mU = id.arr[id.arr.length - 1].mes, aU = id.arr.filter((x) => x.mes === mU), aM = { mes: mU, it: aU.map((x) => x.it).sort((a, b) => (a.modificado || 0) - (b.modificado || 0))[0] }, cU = id.fat[id.fat.length - 1].ciclo, fU = id.fat.filter((x) => x.ciclo === cU);
         const fMin = fU.map((x) => ({ n: x.it.nome.split("/").pop(), m: md(x.it) })).sort((a, b) => (a.m || "").localeCompare(b.m || ""));
         return [
-          { tipo: "arr", rot: "Arrecadação " + AB[+aM.mes.slice(5) - 1], mes: aM.mes, nome: aM.it.nome.split("/").pop(), mod: md(aM.it), diario: 1 },
+          { tipo: "arr", rot: "Arrecadação " + AB[+aM.mes.slice(5) - 1], mes: aM.mes, nome: aU.map((x) => x.it.nome.split("/").pop()).join(", "), mod: md(aM.it), diario: 1 },
           { tipo: "fat", rot: "Faturamento " + cU.slice(5) + "/" + cU.slice(2, 4), mes: cU, nome: fMin.map((x) => x.n).join(", "), mod: fMin[0].m, diario: 1 },
           { tipo: "sdc", rot: "Saldo de contas", nome: S ? S.it.nome.split("/").pop() : "", mod: S ? md(S.it) : "", diario: 1 },
         ];
@@ -415,11 +447,11 @@
      O sufixo "bbN" é a versão do formato dos dados calculados: SUBIR sempre que montar() passar a devolver algo novo (ex.: rec.cat),
      senão o navegador reaproveita o resultado antigo e a melhoria não aparece. */
   async function assinatura(arquivos, hoje) {
-    const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
+    const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1), ...id.bd.slice(0, 1)].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb14"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb15"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
-  global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx };
+  global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx, ehBdXlsx };
 })(typeof window !== "undefined" ? window : globalThis);
