@@ -66,3 +66,4 @@
   `rec.lista` passa a ter os 4 grupos (+ `dv`, `vo`, `vd`). Cache `bb14`, scripts `?v=28`.
 - v28 – Recuperação: tirado o botão "Baixar base completa"; tooltips nos cartões (Recuperados, Pagaram parte, Ainda não pagaram) explicando que o clique abre a lista e permite baixar em Excel; link dos cartões padronizado ("Ver clientes e baixar em Excel ›"). Scripts em ?v=29.
 - v29 – Arrecadação: o mês pode ter vários arquivos (ex.: R1 + R4), todos somados (antes ficava só o mais recente e a recuperação zerava). Nova base opcional de matrículas (pasta BD_MATRICULAS): define a Superintendência de cada ligação e a cidade exibida; inclui clientes da Leste que pagam pela arrecadação de outra regional. Cache bb15, scripts ?v=30.
+- v30 – Recuperação: as barras "O todo" mostram o % de cada status sobre o total (partes estreitas com o rótulo acima da barra, em duas alturas; no celular só os que cabem). Rodapé sem mudança. Scripts ?v=31.

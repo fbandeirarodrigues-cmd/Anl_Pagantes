@@ -109,10 +109,11 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .rec .ctx .ch{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}.rec .ctx .ch b{font:700 14px var(--display);color:var(--blue)}.rec .ctx .ch span{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
 .rec .ctx .cr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0}
 .rec .ctx .rl{font-size:12px;font-weight:600;color:var(--azul-claro);line-height:1.2}.rec .ctx .rl .rn{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
-.rec .ctx .cb{display:flex;gap:2px;height:24px}
-.rec .ctx .cb span{min-width:3px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.rec .ctx .cb{display:flex;gap:2px;height:24px;margin-top:30px}
+.rec .ctx .cb span{min-width:3px;display:flex;align-items:center;justify-content:center;position:relative}
 .rec .ctx .cb span:first-child{border-radius:4px 0 0 4px}.rec .ctx .cb span:last-child{border-radius:0 4px 4px 0}
-.rec .ctx .cb em{font-style:normal;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}.rec .ctx .cb em.dk{color:var(--ink)}
+.rec .ctx .cb em{font-style:normal;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}.rec .ctx .cb em.dk{color:var(--ink)}.rec .ctx .cb em.fo{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);color:var(--ink);font-size:10.5px}.rec .ctx .cb em.f2{bottom:calc(100% + 15px)}
+@media (max-width:640px){.rec .ctx .cb{margin-top:0}.rec .ctx .cb em.fo{display:none}}
 .rec .ctx .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 14px;margin-top:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .rec .ctx .lg>div{display:flex;gap:6px;align-items:flex-start}.rec .ctx .lg i{flex:none;width:10px;height:10px;border-radius:2px;margin-top:3px}
 .rec .ctx .lg b{color:var(--ink);font-weight:600}.rec .ctx .zm{font-style:normal;color:var(--blue);font-weight:600;font-size:12px;margin-left:auto}
@@ -520,10 +521,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=30"></script>
-<script src="assets/pasta-conectada.js?v=30"></script>
-<script src="assets/bases-excel.js?v=30"></script>
-<script src="assets/bases-brutas.js?v=30"></script>
+<script src="assets/xlsx_mini.js?v=31"></script>
+<script src="assets/pasta-conectada.js?v=31"></script>
+<script src="assets/bases-excel.js?v=31"></script>
+<script src="assets/bases-brutas.js?v=31"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -785,7 +786,10 @@ function ctxRec(R,G,a1,a2){
   const a0=ABM[+RD.meses[0].slice(5)-1],ord=[3,0,1,2];
   const S=[{n:'Pagaram em '+a1,d:'pagaram em '+a0+' e em '+a1,c:'#C3C8D9',q:R.pag1,v:R.vp1,sg:''}]
     .concat(ord.filter(i=>R.g[i]>0).map(i=>({n:G[i][0],d:G[i][1],c:G[i][2],q:R.g[i],v:R.vo[i],sg:i})));
-  const bar=(k,T)=>`<div class="cb">${S.map(x=>{const w=x[k]/T*100;return `<span style="flex:${x[k]} 0 0;background:${x.c}"${x.sg!==''?` data-sg="${x.sg}"`:` title="${esc(x.n)}: ${esc(x.d)}"`}>${w>=9?`<em${x.sg===''?' class="dk"':''}>${pct(x[k],T)}</em>`:''}</span>`;}).join('')}</div>`;
+  // % de cada parte sobre o total; parte estreita demais leva o rótulo acima da barra
+  const claro=c=>/^#(C3C8D9|17E3CB|FE952B)$/i.test(c);
+  // rótulos de fora seguidos alternam entre duas alturas para não se sobrepor
+  const bar=(k,T)=>{let n=0;return `<div class="cb">${S.map(x=>{const w=x[k]/T*100,fora=w<4.5;n=fora?n+1:0;return `<span style="flex:${x[k]} 0 0;background:${x.c}"${x.sg!==''?` data-sg="${x.sg}"`:` title="${esc(x.n)}: ${esc(x.d)}"`}>${x[k]>0?`<em class="${fora?'fo'+(n%2?'':' f2'):claro(x.c)?'dk':''}">${pct(x[k],T)}</em>`:''}</span>`;}).join('')}</div>`;};
   const vCo=R.vo.reduce((a,b)=>a+b,0),rec=R.v[0]+R.v[1];
   return `<div class="ctx"><div class="ch"><b>O todo: quem pagou em ${a0}</b><span>${nf.format(R.n0)} clientes · ${mi(R.vo0)} arrecadados em ${a0}</span><em class="zm">em cor: quem não pagou em ${a1}, detalhado no fluxo abaixo ↓</em></div>
 <div class="cr"><div class="rl">Clientes<div class="rn">${nf.format(R.n0)}</div></div>${bar('q',R.n0)}</div>
