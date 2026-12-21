@@ -548,10 +548,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=32"></script>
-<script src="assets/pasta-conectada.js?v=32"></script>
-<script src="assets/bases-excel.js?v=32"></script>
-<script src="assets/bases-brutas.js?v=32"></script>
+<script src="assets/xlsx_mini.js?v=33"></script>
+<script src="assets/pasta-conectada.js?v=33"></script>
+<script src="assets/bases-excel.js?v=33"></script>
+<script src="assets/bases-brutas.js?v=33"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -995,7 +995,7 @@ async function processa(r){
       else if(mb.D.per.semMesAtual)aviso('Atenção: não encontrei a arrecadação de '+mb.D.per.mesAtual+' na pasta. Sem ela, ninguém aparece como "pagou em '+mb.D.per.abAtual+'".',true);
       else if(mb.SD.sem){
         const xl=r.arquivos.filter(a=>/\.xls[xmb]?$/i.test(a.nome)).map(a=>a.nome);
-        aviso('Saldo de contas não encontrado: as partes de saldo vencido total ficam escondidas. Coloque o "Saldo de contas - Vencido.xlsx" dentro da pasta "SDC - Att".'
+        aviso('Saldo de contas não encontrado: as partes de saldo vencido total ficam escondidas. Coloque o "Saldo de contas - Vencido.xlsx" em qualquer subpasta da HOST_BASES (o nome do arquivo precisa começar com "Saldo de contas" ou "SDC").'
           +(mb.D.per.sdcMotivo?' Motivo: '+mb.D.per.sdcMotivo+'.':'')+' Planilhas vistas na pasta: '+(xl.length?xl.join(', '):'nenhuma')+'.');
       }
       return;

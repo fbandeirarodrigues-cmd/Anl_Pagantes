@@ -107,10 +107,10 @@
     return /\.xlsx$/i.test(nome) && !nome.startsWith("~$") && (/^(sdc|saldo[\s_-]*de[\s_-]*contas)/i.test(nome) || /(^|\/)sdc[^/]*\//i.test(c));
   }
   /* ---------------- identificar os arquivos da pasta ---------------- */
-  /* base de matrículas (superintendência de cada ligação): pasta "BD_MATRICULAS" ou nome começando com "Base_Mat" */
+  /* base de matrículas (superintendência de cada ligação): nome começando com "Base_Mat" ou pasta com "Matrículas"/"BD_MATR" no nome */
   function ehBdXlsx(caminho) {
     const c = String(caminho).replace(/\\/g, "/"), nome = c.split("/").pop();
-    return /\.xlsx$/i.test(nome) && !nome.startsWith("~$") && (/^base[\s_.-]*mat/i.test(nome) || /(^|\/)bd[\s_-]*matr[^/]*\//i.test(c));
+    return /\.xlsx$/i.test(nome) && !nome.startsWith("~$") && (/^base[\s_.-]*mat/i.test(nome) || /(^|\/)[^/]*matr[ií]cula[^/]*\//i.test(c) || /(^|\/)bd[\s_-]*matr[^/]*\//i.test(c));
   }
   async function identificar(arquivos) {
     const arr = [], fat = [], sdc = [], bd = [];
