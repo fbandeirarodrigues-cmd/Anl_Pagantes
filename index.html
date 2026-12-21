@@ -341,6 +341,28 @@ td.num,.kpi .s,.col .top,.cl b,.r .t{font-family:var(--cond)}
 body.semsdc #sdc,body.semsdc #sdl,body.semsdc .sdcRow,body.semsdc .sdcTxt,body.semsdc .fxf,body.semsdc .ms[data-k=fx],
 body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #lista th:nth-child(8),body.semsdc #lb td:nth-child(8){display:none}
 @media(max-width:760px){.rec button.tt[data-tip]::after,.rec button.tt[data-tip]::before{display:none}}
+/* ---------- menu lateral (abas) — padrão dos painéis Águas do Rio ---------- */
+.abas svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.abas-marca,.abas-grupo,.abas-rodape{display:none}
+@media screen and (min-width:900px){
+  body:has(#abas:not([hidden])){padding-left:236px}
+  .abas{position:fixed;left:0;top:0;bottom:0;width:236px;z-index:40;background:#111799;border:0;overflow-y:auto;overflow-x:hidden;box-shadow:2px 0 14px rgba(17,23,153,.18)}
+  .abas .in{max-width:none;margin:0;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:18px 12px 14px;overflow:visible}
+  .abas-marca{display:block;padding:6px 10px 16px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.14);color:#fff}
+  .abas-marca b{display:block;font:700 21px/1.1 var(--display)}
+  .abas-marca small{display:block;margin-top:4px;font:700 10.5px var(--body);letter-spacing:1.6px;text-transform:uppercase;color:#17E3CB}
+  .abas-grupo{display:block;padding:14px 10px 6px;font:700 10px var(--body);letter-spacing:1.6px;text-transform:uppercase;color:#9DEEE7}
+  .abas button{width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#fff;font:600 13.5px var(--body);text-align:left;white-space:normal;opacity:.86;gap:10px}
+  .abas button:hover{background:rgba(255,255,255,.08);color:#fff;opacity:1}
+  .abas button[aria-selected=true]{background:#0027BD;color:#fff;opacity:1;box-shadow:0 4px 12px rgba(0,0,0,.25),inset 3px 0 0 #17E3CB;border-bottom-color:transparent}
+  .abas button .t{flex:1}
+  .abas .n,.abas button[aria-selected=true] .n{background:rgba(255,255,255,.16);color:#fff}
+  .abas button[aria-selected=true] .n{background:#17E3CB;color:#111799}
+  .abas-rodape{display:block;margin-top:auto;padding:14px 10px 2px;border-top:1px solid rgba(255,255,255,.14);color:#fff}
+  .abas-rodape b{display:block;font:700 11px var(--body);letter-spacing:1px;text-transform:uppercase}
+  .abas-rodape small{display:block;margin-top:3px;font-size:11.5px;color:#9DEEE7}
+}
+@media print{.abas{display:none!important}body{padding-left:0!important}}
 </style>
 </head>
 <body>
@@ -365,10 +387,15 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </div>
 </div></div>
 <nav class="abas" id="abas" aria-label="Análises" hidden><div class="in" role="tablist">
-  <button type="button" role="tab" data-aba="radar" aria-selected="true">Radar de fuga<span class="n" id="abN0"></span></button>
-  <button type="button" role="tab" data-aba="rec" aria-selected="false">Recuperação<span class="n" id="abN1"></span></button>
-  <button type="button" role="tab" data-aba="det" aria-selected="false">Detalhe da fatura <span data-p="ciclo">11/26</span></button>
-  <button type="button" role="tab" data-aba="par" aria-selected="false">Regras</button>
+  <div class="abas-marca"><b>Águas do Rio</b><small>Fuga de débitos</small></div>
+  <div class="abas-grupo">Fuga de débitos</div>
+  <button type="button" role="tab" data-aba="radar" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5.5-5.5"/><circle cx="12" cy="12" r="1.2"/></svg><span class="t">Radar de fuga</span><span class="n" id="abN0"></span></button>
+  <button type="button" role="tab" data-aba="rec" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg><span class="t">Recuperação</span><span class="n" id="abN1"></span></button>
+  <div class="abas-grupo">Faturamento</div>
+  <button type="button" role="tab" data-aba="det" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span class="t">Detalhe da fatura <span data-p="ciclo">11/26</span></span></button>
+  <div class="abas-grupo">Consulta</div>
+  <button type="button" role="tab" data-aba="par" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="t">Regras</span></button>
+  <div class="abas-rodape"><b>Superintendência Leste</b><small>Comercial</small></div>
 </div></nav>
 <div class="wrap">
 <section class="vazio" id="vazio" aria-labelledby="vh">
@@ -521,10 +548,10 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=31"></script>
-<script src="assets/pasta-conectada.js?v=31"></script>
-<script src="assets/bases-excel.js?v=31"></script>
-<script src="assets/bases-brutas.js?v=31"></script>
+<script src="assets/xlsx_mini.js?v=32"></script>
+<script src="assets/pasta-conectada.js?v=32"></script>
+<script src="assets/bases-excel.js?v=32"></script>
+<script src="assets/bases-brutas.js?v=32"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -900,7 +927,7 @@ function mostraAba(a,rolar){
   if(!ok.includes(a))a=ok[0];ABA=a;lsSet('anl_aba',a);
   document.querySelectorAll('#abas [data-aba]').forEach(b=>b.setAttribute('aria-selected',b.dataset.aba===a));
   document.querySelectorAll('main .aba').forEach(el=>el.hidden=el.dataset.aba!==a);
-  if(rolar){const t=$('abas').getBoundingClientRect().top+scrollY;if(scrollY>t)scrollTo({top:t,behavior:'smooth'});}
+  if(rolar){const lat=getComputedStyle($('abas')).position==='fixed',t=(lat?$('painel'):$('abas')).getBoundingClientRect().top+scrollY-(lat?12:0);if(scrollY>t)scrollTo({top:t,behavior:'smooth'});}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#abas [data-aba]');if(b)mostraAba(b.dataset.aba,1);});
 /* ---------- mês de comparação do detalhe (recalcula as bases com outro mês base) ---------- */
