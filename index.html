@@ -551,11 +551,11 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=35"></script>
-<script src="assets/pasta-conectada.js?v=35"></script>
-<script src="assets/bases-excel.js?v=35"></script>
-<script src="assets/carteira.js?v=35"></script>
-<script src="assets/bases-brutas.js?v=35"></script>
+<script src="assets/xlsx_mini.js?v=36"></script>
+<script src="assets/pasta-conectada.js?v=36"></script>
+<script src="assets/bases-excel.js?v=36"></script>
+<script src="assets/carteira.js?v=36"></script>
+<script src="assets/bases-brutas.js?v=36"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -673,13 +673,14 @@ function listFor(f){const L=f==='alta'?ALL.filter(r=>r.q===0):f==='media'?ALL.fi
 function baseLista(){return ALTA.filter(passF);}
 /* Carteira Executiva (carteira.js): responsável de cada ligação [executivo GC Privado, analista judicial, faturão]; sem responsável = em branco */
 let EX={};
-const exT=l=>{const x=EX[l];return x?[x[0],x[1]&&'Jurídico: '+x[1],x[2]&&'Faturão '+x[2]].filter(Boolean).join(' · '):'';};
-const exH=l=>{const s=exT(l);return s?` · <span class="exe" title="Responsável na Carteira Executiva">👤 ${esc(s)}</span>`:'';};
+// na tela o faturão vai abreviado (x[3]: "99 · Sec. Educação SG"); o nome completo fica na dica, na busca e no Excel
+const exT=(l,longo)=>{const x=EX[l];return x?[x[0],x[1]&&'Jurídico: '+x[1],x[2]&&'Faturão '+(longo?x[2]:x[3]||x[2])].filter(Boolean).join(' · '):'';};
+const exH=l=>{const s=exT(l);return s?` · <span class="exe" title="${esc('Responsável na Carteira Executiva: '+exT(l,1))}">👤 ${esc(s)}</span>`:'';};
 const EXC=['Executivo de contas (GC Privado)','Analista judicial','Faturão (Pública)'];
 const exC=l=>{const x=EX[l]||[];return [x[0]||'',x[1]||'',x[2]||''];};
 // acrescenta as 3 colunas da Carteira Executiva no fim de uma planilha {header,rows,widths}
 function comEx(o,L){o.header=o.header.concat(EXC);o.rows=o.rows.map((x,i)=>x.concat(exC(L[i].l)));if(o.widths)o.widths=o.widths.concat([26,24,40]);return o;}
-const buscaTxt=r=>(r.c+' '+r.l+' '+exT(r.l)).toLowerCase();
+const buscaTxt=r=>(r.c+' '+r.l+' '+exT(r.l)+' '+exT(r.l,1)).toLowerCase();
 function cliCell(r){return `<b>${esc(r.c)}</b>${r.y>=5000?'<span class="tag">GRANDE</span>':''}${r.ck===2?'<span class="tag w">SEM SALDO NO SDC</span>':''}${r.tt?'<span class="tag w" title="O nome no mês seguinte ou na fatura é diferente do nome do mês base">TROCA DE TITULAR?</span>':''}<small>Ligação ${esc(r.l)} · ${esc(r.k)}${r.s!=='A'&&r.s?' · ligação cortada':''}${exH(r.l)}</small>`;}
 function drawTop(){
   const L=listFor(flt),t=L.slice(0,10);
@@ -870,7 +871,7 @@ function drawDlgRec(){
   $('dlgRecN').textContent=(np?'Top 10 por débito vencido entre '+nf.format(L.length)+' clientes · '+brl(tot)+' de débito vencido. Pagaram em '+a0+', não pagaram em '+RD.nomes[1]+' nem em '+a2+'.'
     :'Top 10 por valor recuperado entre '+nf.format(L.length)+' clientes · '+brl(tot)+' recuperados. Faturas pagas = notas fiscais (mensal e avulsa) de referências anteriores pagas em '+a2+'; parcelas entram no valor.')
     +' Faturas em aberto = faturas '+RD.refs.join(' e ')+' da base de faturamento, vencidas e não pagas; o restante está no saldo e nas contas vencidas do Saldo de contas.'+(RECG===1?' '+nf.format(L.filter(baixaPend).length)+' com CONFERIR BAIXA: saldo igual ao valor pago, provável pagamento ainda sem baixa.':'');
-  $('dlgRecB').innerHTML=L.slice(0,10).map((r,i)=>`<tr><td class="num" style="color:var(--muted)">${i+1}</td><td>${esc(r.l)}</td><td class="cli"><b>${esc(r.c)}</b>${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}${exT(r.l)?`<small style="display:block;font-size:11px"><span class="exe" title="Responsável na Carteira Executiva">👤 ${esc(exT(r.l))}</span></small>`:''}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${esc(r.k)}</td>${np?`<td class="num">${brl(r.vo||0)}</td><td class="num"><b>${brl(r.dv||0)}</b></td>`:`<td class="num">${nf.format(r.nf)}</td><td class="num"><b>${brl(r.v)}</b></td>`}<td style="white-space:nowrap">${faltaTxt(r)}</td><td class="num">${RD.temSdc?brl(r.sd):'—'}${baixaPend(r)?'<br><span class="tag w" style="margin:2px 0 0" title="O saldo de contas é igual ao valor pago em dezembro: o pagamento pode ainda não ter baixa no Saldo de contas">CONFERIR BAIXA</span>':''}</td><td class="num">${RD.temSdc?nf.format(r.nc||0):'—'}</td></tr>`).join('')||'<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente.</td></tr>';
+  $('dlgRecB').innerHTML=L.slice(0,10).map((r,i)=>`<tr><td class="num" style="color:var(--muted)">${i+1}</td><td>${esc(r.l)}</td><td class="cli"><b>${esc(r.c)}</b>${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}${exT(r.l)?`<small style="display:block;font-size:11px"><span class="exe" title="${esc('Responsável na Carteira Executiva: '+exT(r.l,1))}">👤 ${esc(exT(r.l))}</span></small>`:''}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${esc(r.k)}</td>${np?`<td class="num">${brl(r.vo||0)}</td><td class="num"><b>${brl(r.dv||0)}</b></td>`:`<td class="num">${nf.format(r.nf)}</td><td class="num"><b>${brl(r.v)}</b></td>`}<td style="white-space:nowrap">${faltaTxt(r)}</td><td class="num">${RD.temSdc?brl(r.sd):'—'}${baixaPend(r)?'<br><span class="tag w" style="margin:2px 0 0" title="O saldo de contas é igual ao valor pago em dezembro: o pagamento pode ainda não ter baixa no Saldo de contas">CONFERIR BAIXA</span>':''}</td><td class="num">${RD.temSdc?nf.format(r.nc||0):'—'}</td></tr>`).join('')||'<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente.</td></tr>';
   $('dlgRecM').textContent='';
 }
 /* Faturas em aberto: só as faturas que temos na base de faturamento (ciclos da janela), vencidas e não pagas.
