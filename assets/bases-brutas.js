@@ -142,7 +142,8 @@
     return { arr: recente(arr, (x) => x.mes + "|" + base(x)).sort((a, b) => a.mes.localeCompare(b.mes) || base(a).localeCompare(base(b))),
       bd: bd.sort((a, b) => (b.it.modificado || 0) - (a.it.modificado || 0)),
       fat: recente(fat, (x) => x.ciclo + "|" + base(x)).sort((a, b) => a.ciclo.localeCompare(b.ciclo) || base(a).localeCompare(base(b))),
-      sdc: sdc.sort((a, b) => (b.it.modificado || 0) - (a.it.modificado || 0)) };
+      sdc: sdc.sort((a, b) => (b.it.modificado || 0) - (a.it.modificado || 0)),
+      car: global.Carteira ? global.Carteira.identificar(arquivos) : [] }; // Carteira Executiva (carteira.js): o mais recente de cada tipo
   }
   const dia = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
   const mesSeg = (ym) => { let [a, m] = ym.split("-").map(Number); m++; if (m > 12) { m = 1; a++; } return a + "-" + p2(m); };
@@ -321,6 +322,12 @@
       const nm = S.it.nome.split("/").pop(), d = /(\d{2})\.(\d{2})\.(\d{2})/.exec(nm);
       sdcData = d ? d[3] + "/" + d[2] + "/20" + d[1] : S.it.modificado ? new Date(S.it.modificado).toLocaleDateString("pt-BR") : "";
     }
+    /* 4b) Carteira Executiva (opcional): responsável de cada ligação da base e do radar */
+    let EX = {}, carArqs = [], carMotivo = "";
+    if (global.Carteira && id.car.length) {
+      const c = await global.Carteira.ler(id.car, { lerArquivo: arquivo, aceita: (l) => ligs.has(l), prog });
+      EX = c.ex; carArqs = c.arqs; carMotivo = c.motivo;
+    }
     prog("Calculando indicadores...", 0.995);
 
     /* 5) uma linha por cliente, com a situação calculada contra HOJE */
@@ -420,8 +427,8 @@
       corte: corte ? br(corte).slice(0, 5) : "", corteAno: br(corte),
       diaPos: corte ? br(new Date(Date.parse(corte + "T00:00:00Z") + 86400000).toISOString().slice(0, 10)).slice(0, 5) : "",
       sdcData: S ? sdcData : "", sdcDia: S ? sdcData.slice(0, 5) : "",
-      fontes: [...aPre.map((a) => a.it.nome), ...aBase.map((a) => a.it.nome), ...aDep.map((a) => a.it.nome), ...fatArqs.map((x) => x.it.nome)].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()),
-      semMesAtual: !aAtu, sdcMotivo, bd: bdNome, bdMotivo,
+      fontes: [...aPre.map((a) => a.it.nome), ...aBase.map((a) => a.it.nome), ...aDep.map((a) => a.it.nome), ...fatArqs.map((x) => x.it.nome)].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()).concat(carArqs),
+      semMesAtual: !aAtu, sdcMotivo, bd: bdNome, bdMotivo, car: carArqs, carMotivo,
       // meses que podem ser escolhidos como comparação no detalhe (B → fatura B + 1)
       base: B, bases: Bs.map((m) => { const c = mesSeg(m); return { mes: m, nome: MESES[+m.slice(5) - 1], ab: AB[+m.slice(5) - 1], ciclo: c.slice(5) + "/" + c.slice(2, 4), abC: AB[+c.slice(5) - 1] }; }),
       // datas dos arquivos (modificação), para o aviso "bases atualizadas hoje?"; diario = precisa ser de hoje
@@ -438,7 +445,7 @@
       })(),
     };
     const r = BE.agregar(linhas, { extra, clas, hoje: br(hoje), per, temSdc: !!S });
-    r.R = R;
+    r.R = R; r.EX = EX;
     prog("Pronto.", 1);
     return r;
   }
@@ -447,10 +454,10 @@
      O sufixo "bbN" é a versão do formato dos dados calculados: SUBIR sempre que montar() passar a devolver algo novo (ex.: rec.cat),
      senão o navegador reaproveita o resultado antigo e a melhoria não aparece. */
   async function assinatura(arquivos, hoje) {
-    const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1), ...id.bd.slice(0, 1)].map((x) => x.it);
+    const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1), ...id.bd.slice(0, 1), ...id.car].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb15"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb16"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx, ehBdXlsx };

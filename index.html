@@ -198,7 +198,7 @@ td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:middle}
 tbody tr:nth-child(even){background:var(--panel)}
 tbody tr:hover{background:var(--b100)}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cli b{font-weight:600}.cli small{display:block;color:var(--muted);font-size:11px}
+.cli b{font-weight:600}.cli small{display:block;color:var(--muted);font-size:11px}.exe{color:#0027BD;font-weight:700}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;white-space:nowrap}
 .pill.a{background:var(--b900);color:#fff}.pill.m{background:#fff;color:var(--b700);border:1px solid var(--b300)}
 .tag{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;color:var(--b700);background:var(--b100);border-radius:4px;padding:1px 6px;vertical-align:middle}
@@ -505,7 +505,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <div class="def"><p style="color:var(--muted);margin:0">Lista completa, do maior para o menor valor faturado. É a prioridade alta do painel.</p></div>
   <div class="tools"><span class="lab">Categoria</span><div class="ms" data-k="cat"></div><span class="lab" style="margin-left:10px">Classificação</span><div class="ms" data-k="cla"></div><span class="lab fxf" style="margin-left:10px">Faixa de saldo vencido</span><div class="ms" data-k="fx"></div></div>
   <div class="tools">
-    <input type="search" id="q" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação">
+    <input type="search" id="q" placeholder="Buscar cliente, nº da ligação ou executivo" aria-label="Buscar cliente, número da ligação ou executivo">
   </div>
   <div class="tw"><table>
     <thead><tr><th>#</th><th>Cliente</th><th>Nº ligação</th><th>Zona</th><th class="num">Atraso</th><th class="num">Fatura <span data-p="ciclo">11/26</span></th><th class="num">Saldo vencido <span data-p="ciclo">11/26</span></th><th class="num">Saldo total vencido (SDC)</th></tr></thead>
@@ -551,10 +551,11 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=34"></script>
-<script src="assets/pasta-conectada.js?v=34"></script>
-<script src="assets/bases-excel.js?v=34"></script>
-<script src="assets/bases-brutas.js?v=34"></script>
+<script src="assets/xlsx_mini.js?v=35"></script>
+<script src="assets/pasta-conectada.js?v=35"></script>
+<script src="assets/bases-excel.js?v=35"></script>
+<script src="assets/carteira.js?v=35"></script>
+<script src="assets/bases-brutas.js?v=35"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -635,7 +636,7 @@ document.getElementById('sdtopsub').textContent='Top 10 por saldo SDC · '+nf.fo
 document.getElementById('ckbig').textContent=nf.format(c[1].c+c[2].c)+' clientes da lista de cobrança podem ter pago depois do corte ('+P.corte+')';
 document.getElementById('cksub').textContent=nf.format(c[2].c)+' estão sem saldo no SDC e '+nf.format(c[1].c)+' com saldo menor que o da fatura '+P.ciclo+'. Confira o pagamento de '+(P.sdcDia||P.diaPos)+' antes de cobrar.';
 const stn={'QUITADA':'Quitada','A VENCER':'A vencer','VENCE HOJE':'Vence hoje'};
-document.getElementById('sdtop').innerHTML=SD.top.map((r,i)=>`<tr><td><span class="rk">${i+1}</span></td><td class="cli"><b>${esc(r.c)}</b><small>Ligação ${esc(r.l)}</small></td><td>${esc(r.k)}</td><td>${esc(stn[r.st]||r.st)}</td><td class="num">${nf.format(r.q)}</td><td class="num"><b>${brl(r.v)}</b></td></tr>`).join('');})();
+document.getElementById('sdtop').innerHTML=SD.top.map((r,i)=>`<tr><td><span class="rk">${i+1}</span></td><td class="cli"><b>${esc(r.c)}</b><small>Ligação ${esc(r.l)}${exH(r.l)}</small></td><td>${esc(r.k)}</td><td>${esc(stn[r.st]||r.st)}</td><td class="num">${nf.format(r.q)}</td><td class="num"><b>${brl(r.v)}</b></td></tr>`).join('');})();
 document.getElementById('lcount').textContent=nf.format(D.nA)+' clientes · saldo vencido de '+brl(D.sA);
 }
 let ALL=[],ALTA=[],flt='all',selCat=new Set(),selCla=new Set(),selFx=new Set(),selSt=new Set(),selFx2=new Set(),SDL=[],txt='',page=0,PS=25;
@@ -670,7 +671,16 @@ const slug=k=>k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').re
 let CATS=[];
 function listFor(f){const L=f==='alta'?ALL.filter(r=>r.q===0):f==='media'?ALL.filter(r=>r.q!==0):ALL;return L.filter(passF);}
 function baseLista(){return ALTA.filter(passF);}
-function cliCell(r){return `<b>${esc(r.c)}</b>${r.y>=5000?'<span class="tag">GRANDE</span>':''}${r.ck===2?'<span class="tag w">SEM SALDO NO SDC</span>':''}${r.tt?'<span class="tag w" title="O nome no mês seguinte ou na fatura é diferente do nome do mês base">TROCA DE TITULAR?</span>':''}<small>Ligação ${esc(r.l)} · ${esc(r.k)}${r.s!=='A'&&r.s?' · ligação cortada':''}</small>`;}
+/* Carteira Executiva (carteira.js): responsável de cada ligação [executivo GC Privado, analista judicial, faturão]; sem responsável = em branco */
+let EX={};
+const exT=l=>{const x=EX[l];return x?[x[0],x[1]&&'Jurídico: '+x[1],x[2]&&'Faturão '+x[2]].filter(Boolean).join(' · '):'';};
+const exH=l=>{const s=exT(l);return s?` · <span class="exe" title="Responsável na Carteira Executiva">👤 ${esc(s)}</span>`:'';};
+const EXC=['Executivo de contas (GC Privado)','Analista judicial','Faturão (Pública)'];
+const exC=l=>{const x=EX[l]||[];return [x[0]||'',x[1]||'',x[2]||''];};
+// acrescenta as 3 colunas da Carteira Executiva no fim de uma planilha {header,rows,widths}
+function comEx(o,L){o.header=o.header.concat(EXC);o.rows=o.rows.map((x,i)=>x.concat(exC(L[i].l)));if(o.widths)o.widths=o.widths.concat([26,24,40]);return o;}
+const buscaTxt=r=>(r.c+' '+r.l+' '+exT(r.l)).toLowerCase();
+function cliCell(r){return `<b>${esc(r.c)}</b>${r.y>=5000?'<span class="tag">GRANDE</span>':''}${r.ck===2?'<span class="tag w">SEM SALDO NO SDC</span>':''}${r.tt?'<span class="tag w" title="O nome no mês seguinte ou na fatura é diferente do nome do mês base">TROCA DE TITULAR?</span>':''}<small>Ligação ${esc(r.l)} · ${esc(r.k)}${r.s!=='A'&&r.s?' · ligação cortada':''}${exH(r.l)}</small>`;}
 function drawTop(){
   const L=listFor(flt),t=L.slice(0,10);
   document.getElementById('tb').innerHTML=t.map((r,i)=>`<tr><td><span class="rk">${i+1}</span></td><td><span class="pill ${r.q===0?'a':'m'}">${r.q===0?'Alta':'Média'}</span></td><td class="cli">${cliCell(r)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td class="num">${r.d} d</td><td class="num">${brl(r.f)}</td><td class="num">${brl(r.y)}</td><td class="num"><b>${brl(r.sd)}</b>${r.nc?`<small style="display:block;color:var(--muted);font-size:11px">${r.nc} conta${r.nc>1?'s':''}</small>`:''}</td></tr>`).join('');
@@ -679,7 +689,7 @@ function drawTop(){
   document.getElementById('xTop').textContent='Exportar em Excel';document.getElementById('xTop').title='Exporta todos os '+nf.format(L.length)+' clientes ('+[PRI[flt].toLowerCase(),SELT(selCat,'categoria'),SELT(selCla,'classificação'),SELT(selFx,'faixa')].filter(Boolean).join(' · ')+')';
 }
 function drawLista(){
-  const base=baseLista(); const rs=txt?base.filter(r=>(r.c+' '+r.l).toLowerCase().includes(txt)):base;
+  const base=baseLista(); const rs=txt?base.filter(r=>buscaTxt(r).includes(txt)):base;
   const pages=Math.max(1,Math.ceil(rs.length/PS)); if(page>=pages)page=pages-1;
   const st=page*PS;
   document.getElementById('lb').innerHTML=rs.slice(st,st+PS).map(r=>`<tr><td class="num" style="color:var(--muted)">${base.indexOf(r)+1}</td><td class="cli">${cliCell(r)}</td><td>${esc(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td class="num">${r.d} d</td><td class="num">${brl(r.f)}</td><td class="num">${brl(r.y)}</td><td class="num"><b>${brl(r.sd)}</b>${r.nc?`<small style="display:block;color:var(--muted);font-size:11px">${r.nc} conta${r.nc>1?'s':''}</small>`:''}</td></tr>`).join('')||'<tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente encontrado.</td></tr>';
@@ -696,7 +706,7 @@ function sdData(L){
   const sl={A:'A-Ativa',C:'C-Cortada',K:'K-Corte Pedido'};
   const header=['Ranking (saldo vencido SDC)','Nº Ligação','Cliente','Zona','Categoria','Situação da ligação','Situação da fatura 11/26','Fatura 11/26 (R$)','Vencimento 11/26','Saldo 11/26 em aberto (R$)','Saldo total vencido SDC (R$)','Contas vencidas SDC (qtd)','Multa SDC (R$)','Juros SDC (R$)','Faixa de saldo vencido','Conferência SDC × fatura 11/26','Possível troca de titular'].map(perTxt);
   const rows=L.map((r,i)=>[i+1,Number(r.l),r.c,r.z,r.k,sl[r.s]||r.s,STN[r.t],r.f,r.v?new Date(r.v+'T12:00:00'):'',r.y,r.sd,r.nc,r.mu,r.ju,FXN[r.x],r.ck>=0?CKN[r.ck]:'',r.tt?'Sim':'']);
-  return {header,rows,widths:[12,12,40,18,18,16,18,14,13,14,16,13,13,13,27,42,14],money:[7,9,10,12,13],dateCol:8};
+  return comEx({header,rows,widths:[12,12,40,18,18,16,18,14,13,14,16,13,13,13,27,42,14],money:[7,9,10,12,13],dateCol:8},L);
 }
 function drawSd(){
   if(!SDL.length)return;
@@ -709,7 +719,7 @@ function toData(L){
   const header=['Ranking (faturamento)','Prioridade','Nº Ligação','Cliente','Zona','Categoria','Classificação','Bairro','Endereço','Situação da ligação','Situação da entrega','Perfil Out → Nov','Fatura 11/26 (R$)','Pago ref. 11/26 (R$)','Saldo em aberto (R$)','Vencimento','Dias de atraso (em 01/12/2026)','Saldo total vencido SDC (R$)','Contas vencidas SDC (qtd)','Multa SDC (R$)','Juros SDC (R$)','Faixa de saldo vencido','Conferência SDC × fatura 11/26','Possível troca de titular'].map(perTxt);
   const sl={A:'A-Ativa',C:'C-Cortada',K:'K-Corte Pedido'};
   const rows=L.map((r,i)=>[i+1,r.q===0?'Alta':'Média',Number(r.l),r.c,r.z,r.k,r.cl,r.b,r.a,sl[r.s]||r.s,r.e,LBL[r.q],r.f,r.p,r.y,new Date(r.v+'T12:00:00'),r.d,r.sd,r.nc,r.mu,r.ju,FXN[r.x],r.ck>=0?CKN[r.ck]:'',r.tt?'Sim':'']);
-  return {header,rows,widths:[10,11,12,40,18,18,18,22,50,16,22,30,14,14,14,12,14,16,14,13,13,27,42,14],money:[12,13,14,17,19,20]};
+  return comEx({header,rows,widths:[10,11,12,40,18,18,18,22,50,16,22,30,14,14,14,12,14,16,14,13,13,27,42,14],money:[12,13,14,17,19,20]},L);
 }
 /* O arquivo é gerado no navegador e baixado direto: nada sai do computador. */
 function baixar(blob,filename){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);}
@@ -780,7 +790,7 @@ function usarRadar(R){
     const st=RS[i],zs=[...new Set(st.L.map(r=>r.z))].sort(),ks=[...new Set(st.L.map(r=>r.k))].sort();
     const zl=zs.map(z=>{const Z=st.L.filter(r=>r.z===z);return `${esc(z)} <b>${nf.format(Z.length)}</b> · ${mi(Z.reduce((a,r)=>a+r.dv,0))}`;}).join(' &nbsp;|&nbsp; ');
     return `<details class="card full accs rv" id="rv${i}"><summary><div class="sh"><h2 class="vh">${tit(v,i)}${v.prio?'<span class="tag pr">PRIORIDADE</span>':''}${pats(v)}</h2><div class="ss">${nf.format(st.L.length)} clientes · ${mi(st.dv)} de débito vencido · ${nf.format(st.nRef)} com fatura vencida · ${nf.format(st.gr)} acima de R$ 5 mil${v.exN?` · <span title="Têm esse padrão de pagamento, mas não entram na lista">${nf.format(v.exN)} ${esc(v.ex||'')}</span>`:''}</div><div class="rz">${zl||'—'}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button>${TG()}</div></summary>
-<div class="tools"><input type="search" data-rq="${i}" placeholder="Buscar cliente ou nº da ligação" aria-label="Buscar cliente ou número da ligação"><select data-rzs="${i}" aria-label="Zona"><option value="">Todas as zonas</option>${zs.map(z=>`<option>${esc(z)}</option>`).join('')}</select><select data-rks="${i}" aria-label="Categoria"><option value="">Todas as categorias</option>${ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${nf.format(st.L.filter(r=>r.k===k).length)})</option>`).join('')}</select></div>
+<div class="tools"><input type="search" data-rq="${i}" placeholder="Buscar cliente, nº da ligação ou executivo" aria-label="Buscar cliente, número da ligação ou executivo"><select data-rzs="${i}" aria-label="Zona"><option value="">Todas as zonas</option>${zs.map(z=>`<option>${esc(z)}</option>`).join('')}</select><select data-rks="${i}" aria-label="Categoria"><option value="">Todas as categorias</option>${ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${nf.format(st.L.filter(r=>r.k===k).length)})</option>`).join('')}</select></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Cliente</th><th>Nº ligação</th><th>Zona</th><th>Pagou</th>${RD.refs.map(r=>`<th class="num">Fatura ${esc(r)}</th>`).join('')}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
 <div class="more"><span id="rvc${i}"></span></div>
 <div class="msg" id="rvm${i}" role="status"></div></details>`;}).join('');
@@ -860,7 +870,7 @@ function drawDlgRec(){
   $('dlgRecN').textContent=(np?'Top 10 por débito vencido entre '+nf.format(L.length)+' clientes · '+brl(tot)+' de débito vencido. Pagaram em '+a0+', não pagaram em '+RD.nomes[1]+' nem em '+a2+'.'
     :'Top 10 por valor recuperado entre '+nf.format(L.length)+' clientes · '+brl(tot)+' recuperados. Faturas pagas = notas fiscais (mensal e avulsa) de referências anteriores pagas em '+a2+'; parcelas entram no valor.')
     +' Faturas em aberto = faturas '+RD.refs.join(' e ')+' da base de faturamento, vencidas e não pagas; o restante está no saldo e nas contas vencidas do Saldo de contas.'+(RECG===1?' '+nf.format(L.filter(baixaPend).length)+' com CONFERIR BAIXA: saldo igual ao valor pago, provável pagamento ainda sem baixa.':'');
-  $('dlgRecB').innerHTML=L.slice(0,10).map((r,i)=>`<tr><td class="num" style="color:var(--muted)">${i+1}</td><td>${esc(r.l)}</td><td class="cli"><b>${esc(r.c)}</b>${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${esc(r.k)}</td>${np?`<td class="num">${brl(r.vo||0)}</td><td class="num"><b>${brl(r.dv||0)}</b></td>`:`<td class="num">${nf.format(r.nf)}</td><td class="num"><b>${brl(r.v)}</b></td>`}<td style="white-space:nowrap">${faltaTxt(r)}</td><td class="num">${RD.temSdc?brl(r.sd):'—'}${baixaPend(r)?'<br><span class="tag w" style="margin:2px 0 0" title="O saldo de contas é igual ao valor pago em dezembro: o pagamento pode ainda não ter baixa no Saldo de contas">CONFERIR BAIXA</span>':''}</td><td class="num">${RD.temSdc?nf.format(r.nc||0):'—'}</td></tr>`).join('')||'<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente.</td></tr>';
+  $('dlgRecB').innerHTML=L.slice(0,10).map((r,i)=>`<tr><td class="num" style="color:var(--muted)">${i+1}</td><td>${esc(r.l)}</td><td class="cli"><b>${esc(r.c)}</b>${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}${exT(r.l)?`<small style="display:block;font-size:11px"><span class="exe" title="Responsável na Carteira Executiva">👤 ${esc(exT(r.l))}</span></small>`:''}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${esc(r.k)}</td>${np?`<td class="num">${brl(r.vo||0)}</td><td class="num"><b>${brl(r.dv||0)}</b></td>`:`<td class="num">${nf.format(r.nf)}</td><td class="num"><b>${brl(r.v)}</b></td>`}<td style="white-space:nowrap">${faltaTxt(r)}</td><td class="num">${RD.temSdc?brl(r.sd):'—'}${baixaPend(r)?'<br><span class="tag w" style="margin:2px 0 0" title="O saldo de contas é igual ao valor pago em dezembro: o pagamento pode ainda não ter baixa no Saldo de contas">CONFERIR BAIXA</span>':''}</td><td class="num">${RD.temSdc?nf.format(r.nc||0):'—'}</td></tr>`).join('')||'<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente.</td></tr>';
   $('dlgRecM').textContent='';
 }
 /* Faturas em aberto: só as faturas que temos na base de faturamento (ciclos da janela), vencidas e não pagas.
@@ -878,7 +888,7 @@ function exportRec(todos){
     const header=['Ranking','Matrícula','Nome','Cidade','Categoria','Situação em '+a2,'Pagou em '+a0+' (R$)','Pagou em '+a2+' (R$)','Faturas pagas (NF)','Valor recuperado (R$)','Débito vencido (R$)','Faturas em aberto (base de faturamento)','Valor das faturas em aberto (R$)','Saldo de contas vencido (R$)','Contas vencidas no Saldo de contas (qtd)','Conferir baixa (saldo = valor pago)','Possível troca de titular'];
     const rows=L.map((r,i)=>[i+1,Number(r.l),r.c,r.z,r.k,RECS[r.g],r.vo||0,r.vd||0,r.nf||0,r.v||0,r.dv||0,(r.ra||[]).map(x=>x[0]).join(', '),(r.ra||[]).reduce((a,x)=>a+x[1],0)||null,RD.temSdc?r.sd:null,RD.temSdc?(r.nc||0):null,baixaPend(r)?'Sim':'',r.tt?'Sim':'']);
     const nome=todos?'recuperacao_'+slug(a2n)+'_base_completa_pagou_'+a0+'_nao_pagou_'+a1+'.xlsx':'recuperacao_'+slug(a2n)+'_'+slug(RECN[RECG])+'.xlsx';
-    baixar(makeXlsx([{name:todos?'Base completa':RECN[RECG],header,rows,widths:[9,12,40,16,18,34,14,14,12,15,15,18,16,16,16,16,14],money:[6,7,9,10,12,13]}]),nome);
+    baixar(makeXlsx([comEx({name:todos?'Base completa':RECN[RECG],header,rows,widths:[9,12,40,16,18,34,14,14,12,15,15,18,16,16,16,16,14],money:[6,7,9,10,12,13]},L)]),nome);
     if(m)m.textContent='Arquivo gerado: '+nome;
   }catch(e){if(m)m.textContent='Não foi possível gerar o arquivo agora. Tente novamente.';else alert('Não foi possível gerar o arquivo agora. Tente novamente.');}
 }
@@ -888,12 +898,12 @@ document.addEventListener('click',e=>{
   if(e.target.id==='dlgRecX'||e.target.id==='dlgRec')$('dlgRec').close();
   if(e.target.closest('#dlgRecXl'))exportRec();
 });
-function radarLista(i){const st=RS[i],q=st.q;return st.L.filter(r=>(!st.z||r.z===st.z)&&(!st.k||r.k===st.k)&&(!q||(r.c+' '+r.l).toLowerCase().includes(q))).sort((a,b)=>(b.ft||0)-(a.ft||0)||b.dv-a.dv);}
+function radarLista(i){const st=RS[i],q=st.q;return st.L.filter(r=>(!st.z||r.z===st.z)&&(!st.k||r.k===st.k)&&(!q||buscaTxt(r).includes(q))).sort((a,b)=>(b.ft||0)-(a.ft||0)||b.dv-a.dv);}
 function drawRadar(i){
   const st=RS[i],L=radarLista(i),a=0,ab=m=>ABM[+m.slice(5)-1],TOP=10;
   const fcel=f=>f[0]===null?'<td class="num" style="color:var(--muted)">—<small>sem fatura</small></td>'
     :`<td class="num${f[3]===0?' ven':''}">${brl(f[0])}<small>${f[3]===0?'vencida · aberto '+brl(f[2]):RST[f[3]]}${f[1]?' · '+fd(f[1]).slice(0,5):''}</small></td>`;
-  $('rvb'+i).innerHTML=L.slice(0,TOP).map((r,j)=>`<tr><td class="num" style="color:var(--muted)">${a+j+1}</td><td class="cli"><b>${esc(r.c)}</b>${r.dv>=5000?'<span class="tag">GRANDE</span>':''}${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}<small style="display:block;color:var(--muted);font-size:11px">${esc(r.k)}</small></td><td>${esc(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td style="white-space:nowrap">${RD.meses.map((m,k)=>`<span class="pmz${r.pm&(1<<k)?' on':''}" title="${r.pm&(1<<k)?'Pagou':'Não pagou'} em ${ab(m)}">${ab(m)}</span>`).join('')}</td>${r.fr.map(fcel).join('')}<td class="num">${RD.temSdc?brl(r.sd)+(r.nc?`<small>${r.nc} conta${r.nc>1?'s':''}</small>`:''):'—'}</td><td class="num"><b>${brl(r.dv)}</b></td></tr>`).join('')
+  $('rvb'+i).innerHTML=L.slice(0,TOP).map((r,j)=>`<tr><td class="num" style="color:var(--muted)">${a+j+1}</td><td class="cli"><b>${esc(r.c)}</b>${r.dv>=5000?'<span class="tag">GRANDE</span>':''}${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}<small style="display:block;color:var(--muted);font-size:11px">${esc(r.k)}${exH(r.l)}</small></td><td>${esc(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td style="white-space:nowrap">${RD.meses.map((m,k)=>`<span class="pmz${r.pm&(1<<k)?' on':''}" title="${r.pm&(1<<k)?'Pagou':'Não pagou'} em ${ab(m)}">${ab(m)}</span>`).join('')}</td>${r.fr.map(fcel).join('')}<td class="num">${RD.temSdc?brl(r.sd)+(r.nc?`<small>${r.nc} conta${r.nc>1?'s':''}</small>`:''):'—'}</td><td class="num"><b>${brl(r.dv)}</b></td></tr>`).join('')
     ||`<tr><td colspan="${7+RD.refs.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente encontrado.</td></tr>`;
   $('rvc'+i).textContent=L.length?('Top '+Math.min(TOP,L.length)+' por faturamento (faturas '+RD.refs.join(' + ')+') entre '+nf.format(L.length)+' clientes. A exportação traz a lista completa.'):'0 clientes';
 }
@@ -909,7 +919,7 @@ function exportRadar(i){
       x.push(RD.temSdc?r.sd:null,r.nc||null,r.dv,r.tt?'Sim':'');return x;});
     const widths=header.map((h,k)=>k===2?40:k===1?12:k<6?18:14);
     const nome='radar_'+slug(v.nome)+(st.z?'_'+slug(st.z):'')+(st.k?'_'+slug(st.k):'')+'.xlsx';
-    baixar(makeXlsx([{name:'Visão '+v.id,header,rows,widths,money}]),nome);m.textContent='Arquivo gerado: '+nome;
+    baixar(makeXlsx([comEx({name:'Visão '+v.id,header,rows,widths,money},L)]),nome);m.textContent='Arquivo gerado: '+nome;
   }catch(e){m.textContent='Não foi possível exportar agora. Tente novamente.';}
 }
 document.addEventListener('click',e=>{
@@ -949,7 +959,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rzs!=null){
   if(t.dataset.rks!=null){const i=+t.dataset.rks;RS[i].k=t.value;RS[i].page=0;drawRadar(i);}});
 function aplicar(resumo,data,sdc){
   ULTIMO={resumo,data,sdc};
-  D=resumo.D; SD=resumo.SD; FXN=SD.fx.map(f=>f.n);
+  D=resumo.D; SD=resumo.SD; FXN=SD.fx.map(f=>f.n); EX=resumo.EX||{};
   aplicaPer(D.per,D.hoje,SD.sem);
   ALL=[];ALTA=[];SDL=[];CATS=[];flt='all';txt='';page=0;
   [selCat,selCla,selFx,selSt,selFx2].forEach(S=>S.clear()); Object.keys(OPTS).forEach(k=>OPTS[k]=[]);
@@ -993,7 +1003,7 @@ async function processa(r){
     // 1º: as bases de origem (arrecadação mensal + fatura de ciclo + SDC opcional)
     const mb=await doBrutas(r);
     if(mb){
-      aplicar({D:mb.D,SD:mb.SD,R:mb.R||null},mb.DATA,mb.DATA2);conectado(r,mb.D.per.fontes||[]);
+      aplicar({D:mb.D,SD:mb.SD,R:mb.R||null,EX:mb.EX||{}},mb.DATA,mb.DATA2);conectado(r,mb.D.per.fontes||[]);
       if(mb.D.per.bdMotivo)aviso('Base de matrículas não usada ('+mb.D.per.bdMotivo+'): a Leste foi separada pela zona da arrecadação.',true);
       else if(mb.D.per.semMesAtual)aviso('Atenção: não encontrei a arrecadação de '+mb.D.per.mesAtual+' na pasta. Sem ela, ninguém aparece como "pagou em '+mb.D.per.abAtual+'".',true);
       else if(mb.SD.sem){
@@ -1004,7 +1014,7 @@ async function processa(r){
       return;
     }
     // 2º: o Excel do acompanhamento (o que tiver "acompanhamento" no nome; senão o maior .xlsx)
-    const xs=r.arquivos.filter(a=>/\.xlsx$/i.test(a.nome)&&!base(a).startsWith('~$')&&!(window.BasesBrutas&&(BasesBrutas.ehSdcXlsx(a.nome)||BasesBrutas.ehBdXlsx(a.nome)))&&!/^sdc/i.test(base(a)))
+    const xs=r.arquivos.filter(a=>/\.xlsx$/i.test(a.nome)&&!base(a).startsWith('~$')&&!(window.BasesBrutas&&(BasesBrutas.ehSdcXlsx(a.nome)||BasesBrutas.ehBdXlsx(a.nome)))&&!(window.Carteira&&Carteira.eh(a.nome))&&!/^sdc/i.test(base(a)))
       .sort((a,b)=>(/acompanhamento/i.test(base(b))-/acompanhamento/i.test(base(a)))||((b.modificado||0)-(a.modificado||0))||((b.tamanho||0)-(a.tamanho||0)));
     let erroX=null;
     for(const x of xs){
@@ -1059,6 +1069,7 @@ async function gerarIndep(){
     troca(tag('xlsx_mini'),'<script>\n'+xm.replace(/<\/(script)/gi,'<\\/$1')+'\n<\/script>');
     troca(tag('pasta-conectada',1),'');
     troca(tag('bases-brutas',1),'');
+    troca(tag('carteira',1),'');
     troca(tag('bases-excel'),'<script>window.__PAINEL_INDEP__='+dados+';<\/script>');
     const dia=agora.toISOString().slice(0,10),nome='Painel_Cobranca_Fatura_'+P.cicloArq+'_independente_'+dia+'.html';
     const blob=new Blob([out],{type:'text/html;charset=utf-8'});
@@ -1084,7 +1095,7 @@ async function arquivoAtual(it){
 }
 async function doBrutas(r){
   if(typeof BasesBrutas==='undefined')return null;
-  const cands=r.arquivos.filter(a=>/\.(csv|txt)$/i.test(a.nome)||BasesBrutas.ehSdcXlsx(a.nome)||BasesBrutas.ehBdXlsx(a.nome));
+  const cands=r.arquivos.filter(a=>/\.(csv|txt)$/i.test(a.nome)||BasesBrutas.ehSdcXlsx(a.nome)||BasesBrutas.ehBdXlsx(a.nome)||(window.Carteira&&Carteira.eh(a.nome)));
   if(!cands.length)return null;
   aviso('Procurando as bases de arrecadação e faturamento...');
   for(const it of cands){const f=await arquivoAtual(it);it.arquivo=f;if(f&&f.size!=null){it.tamanho=f.size;if(f.lastModified)it.modificado=new Date(f.lastModified);}}
