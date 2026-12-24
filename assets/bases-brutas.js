@@ -429,6 +429,7 @@
       sdcData: S ? sdcData : "", sdcDia: S ? sdcData.slice(0, 5) : "",
       fontes: [...aPre.map((a) => a.it.nome), ...aBase.map((a) => a.it.nome), ...aDep.map((a) => a.it.nome), ...fatArqs.map((x) => x.it.nome)].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()).concat(carArqs),
       semMesAtual: !aAtu, sdcMotivo, bd: bdNome, bdMotivo, car: carArqs, carMotivo,
+      bdMod: BDA && BDA.it.modificado ? dia(new Date(BDA.it.modificado)) : "", carArqs: global.Carteira ? global.Carteira.resumoArqs(id.car) : [],
       // meses que podem ser escolhidos como comparação no detalhe (B → fatura B + 1)
       base: B, bases: Bs.map((m) => { const c = mesSeg(m); return { mes: m, nome: MESES[+m.slice(5) - 1], ab: AB[+m.slice(5) - 1], ciclo: c.slice(5) + "/" + c.slice(2, 4), abC: AB[+c.slice(5) - 1] }; }),
       // datas dos arquivos (modificação), para o aviso "bases atualizadas hoje?"; diario = precisa ser de hoje
@@ -457,7 +458,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1), ...id.bd.slice(0, 1), ...id.car].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb17"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb18"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx, ehBdXlsx };

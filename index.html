@@ -47,17 +47,26 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 .paviso.erro{color:#fff;background:#9a3412;border-radius:8px;padding:8px 12px}
 .paviso:empty{display:none}
 /* Aviso de atualização das bases (cores de estado da paleta: atenção = laranja, OK = verde) */
-.atual{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:0 0 12px;padding:5px 12px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid}
-.atual[hidden]{display:none}
-.atual .bk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.atual .bk i{width:9px;height:9px;border-radius:50%;flex:none;background:#16a34a}
-.atual .bk.v i{background:#FE952B;box-shadow:0 0 0 2px #fff}
-.atual .bk.v{text-decoration:underline dotted;text-underline-offset:3px}
-.atual.ok{background:#dcfce7;color:#166534;border-color:#86efac}
-.atual.velho{background:#ffedd5;color:#9a3412;border-color:#f59e0b;animation:pisca 1.4s ease-in-out infinite}
-.atual small{font-weight:400}
-@keyframes pisca{50%{background:#fdba74;border-color:#FE952B}}
-@media (prefers-reduced-motion:reduce){.atual.velho{animation:none}}
+/* barra "Atualizar bases" (padrão DRE_ARREC e Anl_Condominos) */
+.frescor{position:relative;z-index:1;margin:0 0 12px;padding:3px 10px;border-radius:8px;font-size:12px;font-weight:700}.frescor[hidden]{display:none}
+.fr-resumo{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;cursor:pointer;padding:2px 0}
+.fr-resumo:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+.fr-pontos{display:flex;flex-wrap:wrap;gap:2px 12px;flex:1}
+.fr-p{display:inline-flex;align-items:center;gap:5px;font-weight:500;font-size:11.5px;color:#2B3440;white-space:nowrap}
+.fr-p i{width:8px;height:8px;border-radius:50%;background:#1FA35B;display:inline-block}
+.fr-p.atencao i{background:#E8A21B}.fr-p.velha i,.fr-p.falta i{background:#D33A3F}.fr-p.falta{opacity:.75}
+.fr-seta{font-size:11px;font-weight:600;opacity:.8;white-space:nowrap;margin-left:auto}
+.fr-det{display:flex;flex-wrap:wrap;gap:6px 10px;padding:6px 0 4px;border-top:1px solid rgba(0,0,0,.08);margin-top:3px}
+.frescor.ok{background:#E3F9EC;color:#13663A;border:1px solid #9FE0B9}
+.frescor.atencao{background:#FFF3E0;color:#8A4B00;border:1px solid #FFC98A}
+.frescor.velha{background:#FDE7E8;color:#A3262B;border:1px solid #F4A8AB}
+.fr-tit{margin-right:4px}
+.fr-item{display:inline-flex;align-items:baseline;gap:6px;font-weight:500;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(255,255,255,.65);border:1px solid rgba(0,0,0,.06);color:#2B3440}
+.fr-item i{width:9px;height:9px;border-radius:50%;background:#1FA35B;display:inline-block;align-self:center}
+.fr-item b{font-weight:700}.fr-item em{font-style:normal;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#6B7480}.fr-item strong{font-weight:700}
+.fr-item.atencao i{background:#E8A21B}.fr-item.atencao strong{color:#8A4B00}
+.fr-item.velha i,.fr-item.falta i{background:#D33A3F}.fr-item.velha strong,.fr-item.falta strong{color:#A3262B}.fr-item.falta{opacity:.8}
+@media print{.frescor{display:none}}
 /* Radar: visões por comportamento de pagamento */
 .radar{margin:0 0 26px}.radar[hidden]{display:none}
 .radar>h2,.sec{font-family:var(--display);font-size:18px;font-weight:700;color:var(--marinho);margin:0 0 2px}
@@ -370,7 +379,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </head>
 <body>
 <div class="topo"><div class="in">
-<div class="atual" id="atual" role="status" hidden></div>
+<div class="frescor" id="atual" role="status" hidden></div>
 <header>
   <div>
     <div class="eyebrow">Águas do Rio · Superintendência Leste</div>
@@ -551,11 +560,11 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=36"></script>
-<script src="assets/pasta-conectada.js?v=36"></script>
-<script src="assets/bases-excel.js?v=36"></script>
-<script src="assets/carteira.js?v=36"></script>
-<script src="assets/bases-brutas.js?v=36"></script>
+<script src="assets/xlsx_mini.js?v=37"></script>
+<script src="assets/pasta-conectada.js?v=37"></script>
+<script src="assets/bases-excel.js?v=37"></script>
+<script src="assets/carteira.js?v=37"></script>
+<script src="assets/bases-brutas.js?v=37"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -576,25 +585,52 @@ function aplicaPer(per,hoje,semSdc){
   avisoAtual();
 }
 /* Aviso no topo: as bases diárias (arrecadação do mês e saldo de contas) foram atualizadas hoje? */
-/* Aviso no topo: as 3 bases do dia (arrecadação do mês, faturamento e saldo de contas) são de hoje? */
+/* Barra "Atualizar bases" (padrão DRE_ARREC e Anl_Condominos): resumida (título + bolinha por base); o clique mostra o detalhe.
+   Diárias: Acomp. de Arrecadação, Faturamento e Saldo de contas. Mensais: Base de matrículas e Carteira Executiva. No HTML independente não aparece. */
 const ABM=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+let FRESCOR_ABERTO=false;
+const isoL=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function duEntre(a,b){let n=0;for(let d=new Date(a+'T12:00:00');;){d.setDate(d.getDate()+1);if(isoL(d)>b)break;if(d.getDay()%6)n++;}return n;}
+function checkBases(){
+  const A=(P&&P.arqs)||[],h=new Date(),hj=isoL(h),br=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'',itens=[];
+  const NOME={arr:'Acomp. de Arrecadação',fat:'Faturamento',sdc:'Saldo de contas'};
+  const DICA={arr:'"AA.MM - Acomp. de Arrecadação….csv" (em qualquer subpasta da HOST_BASES)\nAtualização diária. Vários arquivos do mesmo mês (ex.: R1 e R4) são somados.',
+    fat:'"Fatura de ciclo MM-AAAA….csv" (em qualquer subpasta da HOST_BASES)\nAtualização diária: faturas e vencimentos (débito vencido). Arquivos do mesmo ciclo são somados.',
+    sdc:'"Saldo de contas - Vencido DD.MM.xlsx" (em qualquer subpasta da HOST_BASES)\nAtualização diária: saldo vencido de cada ligação.'+(P&&P.sdcMotivo?'\nNão usado: '+P.sdcMotivo:'')};
+  for(const k of ['arr','fat','sdc']){
+    const a=A.find(x=>x.tipo===k),nome=NOME[k],dica=DICA[k];
+    if(!a||!a.nome){itens.push({nome,freq:'diária',estado:'falta',alerta:'não encontrada',texto:'',arq:[],dica});continue;}
+    const atraso=a.mod?duEntre(a.mod,hj):null,arqs=a.nome.split(', ');
+    const it={nome,freq:'diária',estado:atraso==null?'atencao':atraso===0?'ok':atraso===1?'atencao':'velha',
+      alerta:atraso>=2?atraso+' dias úteis sem atualizar':atraso===1?'atualizar hoje':'',
+      texto:[k==='arr'&&a.mes?ABM[+a.mes.slice(5)-1]+'/'+a.mes.slice(2,4)+(P.corte?' até '+P.corte:''):k==='fat'&&a.mes?'ciclo '+a.mes.slice(5)+'/'+a.mes.slice(2,4):k==='sdc'&&P.sdcDia?'posição '+P.sdcDia:'',
+        arqs.length+' arquivo'+(arqs.length>1?'s':''),!a.mod?'data desconhecida':a.mod===hj?'salvo hoje':'salvo em '+br(a.mod)].filter(Boolean).join(' · '),
+      arq:arqs.map(n=>n+(a.mod?' (salvo em '+br(a.mod)+')':'')),dica};
+    if(k==='arr'&&a.mes&&a.mes<hj.slice(0,7)){it.estado='velha';it.alerta='falta a arrecadação de '+ABM[h.getMonth()];}
+    itens.push(it);
+  }
+  // Base de matrículas: mensal (espera uma base gravada no mês corrente)
+  const bdD='"Base_Mat….xlsx" ou pasta com "Matrículas" no nome (qualquer subpasta da HOST_BASES)\nAtualização mensal: superintendência e cidade de cada ligação (sem ela, a Leste é separada pela zona da arrecadação).';
+  if(P&&P.bd){const m=P.bdMod||'',ok=m&&m.slice(0,7)===hj.slice(0,7);
+    itens.push({nome:'Base de matrículas',freq:'mensal',estado:ok?'ok':'atencao',alerta:ok?'':'base de mês anterior',texto:m?'salva em '+br(m)+'/'+m.slice(0,4):'',arq:[P.bd],dica:bdD});}
+  else itens.push({nome:'Base de matrículas',freq:'mensal',estado:'falta',alerta:'não encontrada',texto:'',arq:[],dica:bdD+(P&&P.bdMotivo?'\nNão usada: '+P.bdMotivo:'')});
+  // Carteira Executiva: mensal (mesma regra do DRE_ARREC, em carteira.js)
+  if(window.Carteira){const it=Carteira.itemAviso(P&&P.carArqs,h);if(P&&P.carMotivo){if(it.estado==='ok')it.estado='atencao';it.dica+='\nCom problema: '+P.carMotivo;}itens.push(it);}
+  return itens;
+}
+const dicaBase=x=>[x.nome+(x.texto?' · '+x.texto:'')+(x.alerta?' · '+x.alerta:''),x.arq&&x.arq.length?(x.arq.length>1?'Arquivos:\n  '+x.arq.join('\n  '):'Arquivo: '+x.arq[0]):'Arquivo: nenhum encontrado',x.dica].filter(Boolean).join('\n');
 function avisoAtual(){
-  const el=$('atual'),A=(P&&P.arqs)||null;
-  if(!A){el.hidden=true;return;}
-  const h=new Date(),hj=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');
-  const br=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';
-  const L=A.map(a=>{
-    const rot=a.rot||a.tipo;let ok=!a.diario||a.mod===hj,txt=rot+' '+(br(a.mod)||'—'),dica=(a.nome||rot)+(a.mod?' · modificado em '+br(a.mod):'');
-    if(a.tipo==='arr'&&a.mes&&a.mes<hj.slice(0,7)){ok=false;txt='Arrecadação '+ABM[h.getMonth()]+': falta';dica='Não achei a arrecadação de '+ABM[h.getMonth()]+' (a mais recente é '+rot+', de '+br(a.mod)+')';}
-    if(a.tipo==='sdc'&&!a.nome){ok=false;txt='Saldo de contas: falta';dica='Arquivo "Saldo de contas - Vencido.xlsx" não encontrado';}
-    return {ok,txt,dica};
-  });
-  if(!A.some(a=>a.tipo==='sdc'||a.tipo==='Saldo de contas'))L.push({ok:false,txt:'Saldo de contas: falta',dica:'Arquivo não encontrado'});
-  const velho=L.some(x=>!x.ok);
-  el.className='atual '+(velho?'velho':'ok');
-  el.title=velho?(INDEP?'Arquivo independente com bases desatualizadas: peça uma versão nova a quem gerou.':'Coloque os arquivos de hoje na pasta e clique em 🔄 Atualizar.'):'Todas as bases são de hoje.';
-  el.innerHTML='<span>'+(velho?'Atualize as bases:':'Bases de hoje ✓')+'</span>'+L.map(x=>`<span class="bk${x.ok?'':' v'}" title="${esc(x.dica)}"><i aria-hidden="true"></i>${esc(x.txt)}</span>`).join('')
-    +(velho?'<small>'+(INDEP?'arquivo independente: peça uma versão nova':'coloque os arquivos de hoje na pasta e clique em 🔄 Atualizar')+'</small>':'');
+  const el=$('atual');
+  if(INDEP||!P||!P.arqs){el.hidden=true;return;}
+  const itens=checkBases();
+  const pior=itens.some(x=>x.estado==='velha')?'velha':itens.some(x=>x.estado!=='ok')?'atencao':'ok';
+  const acoes=itens.filter(x=>x.estado==='velha'||x.estado==='atencao').map(x=>x.nome),faltam=itens.filter(x=>x.estado==='falta').map(x=>x.nome);
+  const titulo=pior==='ok'?'Bases em dia ✓':[acoes.length?'Atualizar: '+acoes.join(', '):'',faltam.length?'Não encontrada: '+faltam.join(', '):''].filter(Boolean).join(' · ');
+  el.className='frescor '+pior+(FRESCOR_ABERTO?' aberto':'');
+  el.innerHTML=`<button type="button" class="fr-resumo" aria-expanded="${FRESCOR_ABERTO}" title="Clique para ${FRESCOR_ABERTO?'fechar':'ver'} o detalhe das bases"><b class="fr-tit">${esc(titulo)}</b>
+<span class="fr-pontos">${itens.map(x=>`<span class="fr-p ${x.estado}" title="${esc(dicaBase(x))}"><i></i>${esc(x.nome)}</span>`).join('')}</span><span class="fr-seta">${FRESCOR_ABERTO?'▴ fechar':'▾ detalhes'}</span></button>`
+    +(FRESCOR_ABERTO?`<div class="fr-det">${itens.map(x=>`<span class="fr-item ${x.estado}" title="${esc(dicaBase(x))}"><i></i><b>${esc(x.nome)}</b><em>${esc(x.freq)}</em>${x.texto?`<span>${esc(x.texto)}</span>`:''}${x.alerta?`<strong>${esc(x.alerta)}</strong>`:''}</span>`).join('')}</div>`:'');
+  el.querySelector('.fr-resumo').onclick=()=>{FRESCOR_ABERTO=!FRESCOR_ABERTO;avisoAtual();};
   el.hidden=false;
 }
 const brl0=v=>'R$ '+nf.format(Math.round(v));
