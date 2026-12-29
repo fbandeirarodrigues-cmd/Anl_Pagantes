@@ -11,7 +11,7 @@
    apelidos para o layout continuar igual: marinho = Azul Mar (principal) · laranja = alerta · ciano = Turquesa Rio (ativo). */
 :root{
   /* casca do site */
-  --navy:#111799; --blue:#0027BD; --cyan:#17E3CB; --bgsite:#f3f6f9;
+  --navy:#111799; --blue:#0027BD; --cyan:#17E3CB; --bgsite:#E8ECFA; /* identidade Leste: Azul Mar clareado (igual ao painel de arrecadação) */
   /* painel e relatório */
   --preto:#191B23; --marinho:#0027BD; --azul:#111799; --azul-claro:#44495C;
   --linha:#E2E5F0; --tint:#E2E5F0; --zebra:#f7fafc; --laranja:#FE952B; --laranja-texto:#C2560C;
@@ -375,6 +375,9 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   .abas-rodape small{display:block;margin-top:3px;font-size:11.5px;color:#9DEEE7}
 }
 @media print{.abas{display:none!important}body{padding-left:0!important}}
+/* identidade Leste: faixa Azul Mar embaixo do cabeçalho; impressão em fundo branco */
+.topo{box-shadow:inset 0 -4px 0 #0027BD}
+@media print{html,body{background:#fff}.topo{box-shadow:none}}
 </style>
 </head>
 <body>

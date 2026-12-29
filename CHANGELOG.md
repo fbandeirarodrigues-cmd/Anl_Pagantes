@@ -74,3 +74,4 @@
 - v35 – Faturão da Pública abreviado na linha do cliente ("Faturão 99 · Sec. Educação SG", cidades com sigla: SG, ITA, MAR, TAN, SAQ, RJ), igual ao DRE_ARREC v3.24.1. O nome completo fica na dica ao passar o mouse, na busca e no Excel.
 - v36 – Barra de atualização no padrão do DRE_ARREC e do Anl_Condominos: linha resumida (título + bolinha por base) que abre o detalhe de cada base em "▾ detalhes", com a dica de cada arquivo. Itens: Acomp. de Arrecadação, Faturamento e Saldo de contas (diárias), Base de matrículas e Carteira Executiva (mensais). Não aparece no HTML independente.
 - v37 – Barra de atualização sem o texto "Atualizar: …": ficam só as bolinhas por base e o "▾ detalhes" (o resumo vai para a dica do mouse).
+- v38 – Identidade de cor da Superintendência Leste, igual ao DRE_ARREC v3.31: fundo azul claro (Azul Mar clareado, `#E8ECFA`) e faixa Azul Mar embaixo do cabeçalho. Impressão continua em fundo branco.
