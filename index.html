@@ -120,6 +120,10 @@ h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01
 /* popup da recuperação na cor do grupo (as mesmas do Sankey); texto escuro para manter o contraste */
 #dlgRec[data-g="0"]{--gc:#16a34a}#dlgRec[data-g="1"]{--gc:#17E3CB}#dlgRec[data-g="2"]{--gc:#FE952B}
 #dlgRec[data-g] th{background:var(--gc);color:var(--preto)}
+.cpy{border:0;background:none;font:inherit;color:inherit;cursor:copy;padding:2px 4px;margin:-2px -4px;border-radius:5px;position:relative;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cpy:hover{background:#EEF2FF;color:var(--blue);text-decoration:underline dashed;text-underline-offset:3px}
+.cpy.ok{background:#E3FAF4;color:#0A7A5C}.cpy.ok::after{content:'Copiada ✓';position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);background:#05050D;color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
+#dlgRec .tools select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:13px var(--body);color:var(--ink);background:#fff;max-width:220px}
 #dlgRec[data-g] #dlgRecXl{background:var(--gc);color:var(--preto)}#dlgRec[data-g] #dlgRecXl:hover{filter:brightness(.92)}
 #dlgRec[data-g] .chip[aria-pressed=true]{background:var(--gc);border-color:var(--gc);color:var(--preto);box-shadow:none}
 #dlgRec[data-g]{border-top:6px solid var(--gc)}
@@ -477,7 +481,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <div class="card rec" id="rrec" hidden></div>
   <div id="sgtip" role="tooltip" hidden></div>
   <dialog class="dlg" id="dlgRec" aria-labelledby="dlgRecH"><div class="dh"><div><h2 id="dlgRecH">Clientes recuperados</h2><div class="note" id="dlgRecN"></div></div><button type="button" class="x" id="dlgRecX" aria-label="Fechar">×</button></div>
-  <div class="db"><div class="tools"><button type="button" class="chip" data-rg="0">Recuperaram</button><button type="button" class="chip" data-rg="1">Pagaram parte</button><button type="button" class="chip" data-rg="2">Ainda não pagaram</button><span class="sp"></span><button type="button" class="xbtn" id="dlgRecXl">Baixar base de clientes (Excel)</button></div>
+  <div class="db"><div class="tools"><button type="button" class="chip" data-rg="0">Recuperaram</button><button type="button" class="chip" data-rg="1">Pagaram parte</button><button type="button" class="chip" data-rg="2">Ainda não pagaram</button><select id="dlgRecZ" aria-label="Filtrar cidade"></select><select id="dlgRecK" aria-label="Filtrar categoria"></select><span class="sp"></span><button type="button" class="xbtn" id="dlgRecXl">Baixar base de clientes (Excel)</button></div>
   <div class="tw"><table><thead id="dlgRecHd"></thead><tbody id="dlgRecB"></tbody></table></div>
   <div class="msg" id="dlgRecM" role="status"></div></div></dialog>
 </section>
@@ -765,7 +769,7 @@ function drawLista(){
   const base=baseLista(); const rs=txt?base.filter(r=>buscaTxt(r).includes(txt)):base;
   const pages=Math.max(1,Math.ceil(rs.length/PS)); if(page>=pages)page=pages-1;
   const st=page*PS;
-  document.getElementById('lb').innerHTML=rs.slice(st,st+PS).map(r=>`<tr><td class="num" style="color:var(--muted)">${base.indexOf(r)+1}</td><td class="cli">${cliCell(r)}</td><td>${esc(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td class="num">${r.d} d</td><td class="num">${brl(r.f)}</td><td class="num">${brl(r.y)}</td><td class="num"><b>${brl(r.sd)}</b>${r.nc?`<small style="display:block;color:var(--muted);font-size:11px">${r.nc} conta${r.nc>1?'s':''}</small>`:''}</td></tr>`).join('')||'<tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente encontrado.</td></tr>';
+  document.getElementById('lb').innerHTML=rs.slice(st,st+PS).map(r=>`<tr><td class="num" style="color:var(--muted)">${base.indexOf(r)+1}</td><td class="cli">${cliCell(r)}</td><td>${cpL(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td class="num">${r.d} d</td><td class="num">${brl(r.f)}</td><td class="num">${brl(r.y)}</td><td class="num"><b>${brl(r.sd)}</b>${r.nc?`<small style="display:block;color:var(--muted);font-size:11px">${r.nc} conta${r.nc>1?'s':''}</small>`:''}</td></tr>`).join('')||'<tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente encontrado.</td></tr>';
   document.getElementById('lcnt').textContent=rs.length?('Clientes '+nf.format(st+1)+' a '+nf.format(Math.min(st+PS,rs.length))+' de '+nf.format(rs.length)):'0 clientes';
   document.getElementById('prev').disabled=page===0; document.getElementById('next').disabled=page>=pages-1;
 }
@@ -936,19 +940,26 @@ function ctxRec(R,G,a1,a2){
     tip.hidden=false;pos(e);});
   el.addEventListener('mouseleave',()=>{tip.hidden=true;atual=-1;});
 })();
-let RECG=0;const RECN=['Recuperaram','Pagaram parte','Ainda não pagaram'],RECS=['Recuperou (quitação integral)','Pagou parte (ainda com débito)','Ainda não pagou (com débito vencido)','Sem débito vencido'];
+let RECG=0,RECZ='',RECK=''; // grupo e filtros de cidade/categoria do popup (valem ao trocar de grupo)
+const RECN=['Recuperaram','Pagaram parte','Ainda não pagaram'],RECS=['Recuperou (quitação integral)','Pagou parte (ainda com débito)','Ainda não pagou (com débito vencido)','Sem débito vencido'];
 // recuperaram/pagaram parte: ordem pelo valor recuperado; ainda não pagaram: pelo débito vencido
-function recLista(){const L=(RD&&RD.rec&&RD.rec.lista)||[];return L.filter(r=>r.g===RECG).sort((a,b)=>RECG===2?(b.dv||0)-(a.dv||0):b.v-a.v);}
+function recGrupo(){return ((RD&&RD.rec&&RD.rec.lista)||[]).filter(r=>r.g===RECG);}
+function recOpts(){ // listas de cidade e categoria com a quantidade do grupo, cada uma respeitando o outro filtro
+  const G=recGrupo(),op=(id,campo,sel,outro,ov,todos)=>{const c={};G.filter(r=>!ov||r[outro]===ov).forEach(r=>{c[r[campo]]=(c[r[campo]]||0)+1;});if(sel&&!c[sel])c[sel]=0;
+    $(id).innerHTML=`<option value="">${todos}</option>`+Object.keys(c).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(v=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(v)} (${nf.format(c[v])})</option>`).join('');};
+  op('dlgRecZ','z',RECZ,'k',RECK,'Todas as cidades');op('dlgRecK','k',RECK,'z',RECZ,'Todas as categorias');
+}
+function recLista(){return recGrupo().filter(r=>(!RECZ||r.z===RECZ)&&(!RECK||r.k===RECK)).sort((a,b)=>RECG===2?(b.dv||0)-(a.dv||0):b.v-a.v);}
 function drawDlgRec(){
-  const L=recLista(),a0=ABM[+RD.meses[0].slice(5)-1],a2=RD.nomes[2],np=RECG===2,tot=L.reduce((s,r)=>s+(np?(r.dv||0):r.v),0);
+  recOpts();const L=recLista(),fx=[RECZ,RECK].filter(Boolean).join(' · '),a0=ABM[+RD.meses[0].slice(5)-1],a2=RD.nomes[2],np=RECG===2,tot=L.reduce((s,r)=>s+(np?(r.dv||0):r.v),0);
   document.querySelectorAll('[data-rg]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rg===RECG));
   $('dlgRec').dataset.g=RECG; // cor do grupo = cor de saída do Sankey
   $('dlgRecH').textContent=RECG===1?'Pagaram parte das pendências em '+a2:np?'Ainda não pagaram em '+a2:'Clientes recuperados em '+a2;
   $('dlgRecHd').innerHTML='<tr><th>#</th><th>Matrícula</th><th>Nome</th><th>Cidade</th><th>Categoria</th>'+(np?'<th class="num">Pagou em '+esc(a0)+'</th><th class="num">Débito vencido</th>':'<th class="num">Faturas pagas (NF)</th><th class="num">Valor recuperado</th>')+'<th>Faturas em aberto</th><th class="num">Saldo de contas vencido</th><th class="num">Contas vencidas</th></tr>';
-  $('dlgRecN').textContent=(np?'Top 10 por débito vencido entre '+nf.format(L.length)+' clientes · '+brl(tot)+' de débito vencido. Pagaram em '+a0+', não pagaram em '+RD.nomes[1]+' nem em '+a2+'.'
+  $('dlgRecN').textContent=(fx?'Filtro: '+fx+'. ':'')+(np?'Top 10 por débito vencido entre '+nf.format(L.length)+' clientes · '+brl(tot)+' de débito vencido. Pagaram em '+a0+', não pagaram em '+RD.nomes[1]+' nem em '+a2+'.'
     :'Top 10 por valor recuperado entre '+nf.format(L.length)+' clientes · '+brl(tot)+' recuperados. Faturas pagas = notas fiscais (mensal e avulsa) de referências anteriores pagas em '+a2+'; parcelas entram no valor.')
     +' Faturas em aberto = faturas '+RD.refs.join(' e ')+' da base de faturamento, vencidas e não pagas; o restante está no saldo e nas contas vencidas do Saldo de contas.'+(RECG===1?' '+nf.format(L.filter(baixaPend).length)+' com CONFERIR BAIXA: saldo igual ao valor pago, provável pagamento ainda sem baixa.':'');
-  $('dlgRecB').innerHTML=L.slice(0,10).map((r,i)=>`<tr><td class="num" style="color:var(--muted)">${i+1}</td><td>${esc(r.l)}</td><td class="cli"><b>${esc(r.c)}</b>${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}${exT(r.l)?`<small style="display:block;font-size:11px"><span class="exe" title="${esc('Responsável na Carteira Executiva: '+exT(r.l,1))}">👤 ${esc(exT(r.l))}</span></small>`:''}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${esc(r.k)}</td>${np?`<td class="num">${brl(r.vo||0)}</td><td class="num"><b>${brl(r.dv||0)}</b></td>`:`<td class="num">${nf.format(r.nf)}</td><td class="num"><b>${brl(r.v)}</b></td>`}<td style="white-space:nowrap">${faltaTxt(r)}</td><td class="num">${RD.temSdc?brl(r.sd):'—'}${baixaPend(r)?'<br><span class="tag w" style="margin:2px 0 0" title="O saldo de contas é igual ao valor pago em dezembro: o pagamento pode ainda não ter baixa no Saldo de contas">CONFERIR BAIXA</span>':''}</td><td class="num">${RD.temSdc?nf.format(r.nc||0):'—'}</td></tr>`).join('')||'<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente.</td></tr>';
+  $('dlgRecB').innerHTML=L.slice(0,10).map((r,i)=>`<tr><td class="num" style="color:var(--muted)">${i+1}</td><td>${cpL(r.l)}</td><td class="cli"><b>${esc(r.c)}</b>${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}${exT(r.l)?`<small style="display:block;font-size:11px"><span class="exe" title="${esc('Responsável na Carteira Executiva: '+exT(r.l,1))}">👤 ${esc(exT(r.l))}</span></small>`:''}</td><td style="white-space:nowrap">${esc(r.z)}</td><td>${esc(r.k)}</td>${np?`<td class="num">${brl(r.vo||0)}</td><td class="num"><b>${brl(r.dv||0)}</b></td>`:`<td class="num">${nf.format(r.nf)}</td><td class="num"><b>${brl(r.v)}</b></td>`}<td style="white-space:nowrap">${faltaTxt(r)}</td><td class="num">${RD.temSdc?brl(r.sd):'—'}${baixaPend(r)?'<br><span class="tag w" style="margin:2px 0 0" title="O saldo de contas é igual ao valor pago em dezembro: o pagamento pode ainda não ter baixa no Saldo de contas">CONFERIR BAIXA</span>':''}</td><td class="num">${RD.temSdc?nf.format(r.nc||0):'—'}</td></tr>`).join('')||'<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente.</td></tr>';
   $('dlgRecM').textContent='';
 }
 /* Faturas em aberto: só as faturas que temos na base de faturamento (ciclos da janela), vencidas e não pagas.
@@ -958,6 +969,12 @@ function faltaTxt(r){
   const p=(r.ra||[]).map(x=>`<b>${esc(x[0])}</b> <small style="display:inline;color:var(--muted)">${brl(x[1])}</small>`);
   return p.length?p.join('<br>'):'<span style="color:var(--muted)">—</span>';
 }
+document.addEventListener('change',e=>{if(e.target.id==='dlgRecZ'){RECZ=e.target.value;drawDlgRec();}if(e.target.id==='dlgRecK'){RECK=e.target.value;drawDlgRec();}});
+/* matrícula clicável: copia o número para a área de transferência (ex.: colar no sistema comercial) */
+function cpL(l){return `<button type="button" class="cpy" data-cp="${esc(l)}" title="Clique para copiar a matrícula">${esc(l)}</button>`;}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;e.preventDefault();e.stopPropagation();const v=b.dataset.cp;
+  let ok=false;try{await navigator.clipboard.writeText(v);ok=true;}catch(x){const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';(b.closest('dialog')||document.body).appendChild(t);t.select();try{ok=document.execCommand('copy');}catch(y){}t.remove();}
+  if(ok){b.classList.add('ok');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('ok'),1400);}},true);
 function abreRec(g){RECG=g;drawDlgRec();const d=$('dlgRec');if(d.showModal)d.showModal();else d.setAttribute('open','');}
 function exportRec(todos){
   const m=todos?null:$('dlgRecM'),a0=ABM[+RD.meses[0].slice(5)-1],a1=ABM[+RD.meses[1].slice(5)-1],a2n=RD.nomes[2],a2=ABM[+RD.meses[2].slice(5)-1];
@@ -965,10 +982,10 @@ function exportRec(todos){
   try{
     const header=['Ranking','Matrícula','Nome','Cidade','Categoria','Situação em '+a2,'Pagou em '+a0+' (R$)','Pagou em '+a2+' (R$)','Faturas pagas (NF)','Valor recuperado (R$)','Débito vencido (R$)','Faturas em aberto (base de faturamento)','Valor das faturas em aberto (R$)','Saldo de contas vencido (R$)','Contas vencidas no Saldo de contas (qtd)','Conferir baixa (saldo = valor pago)','Possível troca de titular'];
     const rows=L.map((r,i)=>[i+1,Number(r.l),r.c,r.z,r.k,RECS[r.g],r.vo||0,r.vd||0,r.nf||0,r.v||0,r.dv||0,(r.ra||[]).map(x=>x[0]).join(', '),(r.ra||[]).reduce((a,x)=>a+x[1],0)||null,RD.temSdc?r.sd:null,RD.temSdc?(r.nc||0):null,baixaPend(r)?'Sim':'',r.tt?'Sim':'']);
-    const nome=todos?'recuperacao_'+slug(a2n)+'_base_completa_pagou_'+a0+'_nao_pagou_'+a1+'.xlsx':'recuperacao_'+slug(a2n)+'_'+slug(RECN[RECG])+'.xlsx';
+    const nome=todos?'recuperacao_'+slug(a2n)+'_base_completa_pagou_'+a0+'_nao_pagou_'+a1+'.xlsx':'recuperacao_'+slug(a2n)+'_'+slug(RECN[RECG])+(RECZ?'_'+slug(RECZ):'')+(RECK?'_'+slug(RECK):'')+'.xlsx';
     baixar(makeXlsx([comEx({name:todos?'Base completa':RECN[RECG],header,rows,widths:[9,12,40,16,18,34,14,14,12,15,15,18,16,16,16,16,14],money:[6,7,9,10,12,13]},L)]),nome);
     if(m)m.textContent='Arquivo gerado: '+nome;
-  }catch(e){if(m)m.textContent='Não foi possível gerar o arquivo agora. Tente novamente.';else alert('Não foi possível gerar o arquivo agora. Tente novamente.');}
+  }catch(e){console.error(e);if(m)m.textContent='Não foi possível gerar o arquivo agora. Tente novamente.';else alert('Não foi possível gerar o arquivo agora. Tente novamente.');}
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-recg]');if(t){abreRec(+t.dataset.recg);return;}
@@ -981,7 +998,7 @@ function drawRadar(i){
   const st=RS[i],L=radarLista(i),a=0,ab=m=>ABM[+m.slice(5)-1],TOP=10;
   const fcel=f=>f[0]===null?'<td class="num" style="color:var(--muted)">—<small>sem fatura</small></td>'
     :`<td class="num${f[3]===0?' ven':''}">${brl(f[0])}<small>${f[3]===0?'vencida · aberto '+brl(f[2]):RST[f[3]]}${f[1]?' · '+fd(f[1]).slice(0,5):''}</small></td>`;
-  $('rvb'+i).innerHTML=L.slice(0,TOP).map((r,j)=>`<tr><td class="num" style="color:var(--muted)">${a+j+1}</td><td class="cli"><b>${esc(r.c)}</b>${r.dv>=5000?'<span class="tag">GRANDE</span>':''}${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}<small style="display:block;color:var(--muted);font-size:11px">${esc(r.k)}${exH(r.l)}</small></td><td>${esc(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td style="white-space:nowrap">${RD.meses.map((m,k)=>`<span class="pmz${r.pm&(1<<k)?' on':''}" title="${r.pm&(1<<k)?'Pagou':'Não pagou'} em ${ab(m)}">${ab(m)}</span>`).join('')}</td>${r.fr.map(fcel).join('')}<td class="num">${RD.temSdc?brl(r.sd)+(r.nc?`<small>${r.nc} conta${r.nc>1?'s':''}</small>`:''):'—'}</td><td class="num"><b>${brl(r.dv)}</b></td></tr>`).join('')
+  $('rvb'+i).innerHTML=L.slice(0,TOP).map((r,j)=>`<tr><td class="num" style="color:var(--muted)">${a+j+1}</td><td class="cli"><b>${esc(r.c)}</b>${r.dv>=5000?'<span class="tag">GRANDE</span>':''}${r.tt?'<span class="tag w">TROCA DE TITULAR?</span>':''}<small style="display:block;color:var(--muted);font-size:11px">${esc(r.k)}${exH(r.l)}</small></td><td>${cpL(r.l)}</td><td style="white-space:nowrap">${esc(r.z)}</td><td style="white-space:nowrap">${RD.meses.map((m,k)=>`<span class="pmz${r.pm&(1<<k)?' on':''}" title="${r.pm&(1<<k)?'Pagou':'Não pagou'} em ${ab(m)}">${ab(m)}</span>`).join('')}</td>${r.fr.map(fcel).join('')}<td class="num">${RD.temSdc?brl(r.sd)+(r.nc?`<small>${r.nc} conta${r.nc>1?'s':''}</small>`:''):'—'}</td><td class="num"><b>${brl(r.dv)}</b></td></tr>`).join('')
     ||`<tr><td colspan="${7+RD.refs.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum cliente encontrado.</td></tr>`;
   $('rvc'+i).textContent=L.length?('Top '+Math.min(TOP,L.length)+' por faturamento (faturas '+RD.refs.join(' + ')+') entre '+nf.format(L.length)+' clientes. A exportação traz a lista completa.'):'0 clientes';
 }
