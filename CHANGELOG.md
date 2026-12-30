@@ -76,3 +76,4 @@
 - v37 – Barra de atualização sem o texto "Atualizar: …": ficam só as bolinhas por base e o "▾ detalhes" (o resumo vai para a dica do mouse).
 - v38 – Identidade de cor da Superintendência Leste, igual ao DRE_ARREC v3.31: fundo azul claro (Azul Mar clareado, `#E8ECFA`) e faixa Azul Mar embaixo do cabeçalho. Impressão continua em fundo branco.
 - v39 – Faturões estaduais (Bloco 1 da Pública) com a sigla do órgão em vez do nome longo: 52 · SEEDUC UE, 57 · PMERJ, 66 · SEAP, 69 · TJRJ, 92 · CBMERJ etc. Os faturões municipais continuam como estavam.
+- v40 – Ícone da aba do navegador com o símbolo da Águas do Rio (`assets/img/favicon.svg`) no lugar do globo, igual ao DRE_ARREC 3.34.3.
