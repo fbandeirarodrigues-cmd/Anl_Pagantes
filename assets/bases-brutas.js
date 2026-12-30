@@ -166,10 +166,16 @@
     if (!id.fat.length) throw new Error("não encontrei a Fatura de ciclo (.csv) na pasta");
     if (!id.arr.length) throw new Error("não encontrei o Acompanhamento de Arrecadação (.csv) na pasta");
     // janela: até 3 meses seguidos de arrecadação, terminando no mais recente (M)
+    // janela escolhida (op.fim = mês atual da janela, "AAAA-MM"): padrão = o mês mais recente da pasta.
+    // Janela no passado: só entram os arquivos até o fim dela; posição = último dia do mês atual; sem Saldo de contas (é a foto de hoje).
+    const arrTodos = id.arr, TODOS = [...new Set(arrTodos.map((x) => x.mes))].sort();
+    const POSS = TODOS.filter((m, i) => i === TODOS.length - 1 || (TODOS.includes(mesAnt(m)) && TODOS.includes(mesAnt(mesAnt(m)))));
+    const FIM = POSS.includes(op.fim) ? op.fim : TODOS[TODOS.length - 1], PASSADO = FIM !== TODOS[TODOS.length - 1];
+    if (PASSADO) id.arr = id.arr.filter((x) => x.mes <= FIM);
     const W = [id.arr[id.arr.length - 1].mes];
     while (W.length < 3 && id.arr.some((x) => x.mes === mesAnt(W[0]))) W.unshift(mesAnt(W[0]));
     // mês de comparação (B) do detalhe: qualquer mês da janela que tenha a Fatura do ciclo seguinte (C = B + 1). Padrão = o mais antigo.
-    const Bs = W.filter((m) => id.fat.some((x) => x.ciclo === mesSeg(m)));
+    const Bs = W.filter((m) => id.fat.some((x) => x.ciclo === mesSeg(m)) && (!PASSADO || mesSeg(m) <= FIM));
     if (!Bs.length) { const C0 = mesSeg(W[0]); throw new Error("falta a Fatura de ciclo " + C0.slice(5) + "-" + C0.slice(0, 4) + " (ciclo seguinte a " + MESES[+W[0].slice(5) - 1] + ", mês mais antigo da arrecadação)"); }
     const B = Bs.includes(op.base) ? op.base : Bs[0], C = mesSeg(B), FC = id.fat.filter((x) => x.ciclo === C);
     const F = FC[0];
@@ -177,12 +183,13 @@
     const aAtu = id.arr.some((x) => x.mes === C), aDep = id.arr.filter((x) => x.mes >= C);
     const aPre = id.arr.filter((x) => W.includes(x.mes) && x.mes < B); // meses da janela antes de B: lidos só para o radar
     // ciclos de fatura usados no radar: do ciclo seguinte ao 1º mês da janela em diante (no máximo 3); não dependem de B
-    const REFS = [...new Set(id.fat.map((x) => x.ciclo))].filter((c) => c >= mesSeg(W[0])).slice(0, 3);
+    const REFS = [...new Set(id.fat.map((x) => x.ciclo))].filter((c) => c >= mesSeg(W[0]) && (!PASSADO || c <= FIM)).slice(0, 3);
     const fatArqs = id.fat.filter((x) => REFS.includes(x.ciclo));
-    let S = id.sdc[0] || null;
+    let S = PASSADO ? null : id.sdc[0] || null;
     const BDA = id.bd[0] || null;
 
-    const hojeD = op.hoje || new Date(), hoje = hojeD.getFullYear() + "-" + p2(hojeD.getMonth() + 1) + "-" + p2(hojeD.getDate());
+ const fimDia = (ym) => { const [a, m] = ym.split("-").map(Number); return new Date(a, m, 0, 12); };
+    const hojeD = PASSADO ? fimDia(FIM) : op.hoje || new Date(), hoje = hojeD.getFullYear() + "-" + p2(hojeD.getMonth() + 1) + "-" + p2(hojeD.getDate());
     const mC = +C.slice(5), aC = +C.slice(0, 4), mB = +B.slice(5), aB = +B.slice(0, 4), refC = p2(mC) + "/" + aC, ini = C + "-01";
     const blobs = { pre: await Promise.all(aPre.map((x) => arquivo(x.it))), base: await Promise.all(aBase.map((x) => arquivo(x.it))), bd: BDA ? await Promise.resolve().then(() => arquivo(BDA.it)).catch(() => null) : null, dep: await Promise.all(aDep.map((x) => arquivo(x.it))), fat: await Promise.all(fatArqs.map((x) => arquivo(x.it))), sdc: S ? await Promise.resolve().then(() => arquivo(S.it)).catch(() => null) : null };
     const total = blobs.pre.reduce((a, b) => a + b.size, 0) + blobs.base.reduce((a, b) => a + b.size, 0) + (blobs.bd ? blobs.bd.size : 0) + blobs.dep.reduce((a, b) => a + b.size, 0) + blobs.fat.reduce((a, b) => a + b.size, 0) + (blobs.sdc ? blobs.sdc.size : 0) || 1;
@@ -435,7 +442,8 @@
       diaPos: corte ? br(new Date(Date.parse(corte + "T00:00:00Z") + 86400000).toISOString().slice(0, 10)).slice(0, 5) : "",
       sdcData: S ? sdcData : "", sdcDia: S ? sdcData.slice(0, 5) : "",
       fontes: [...aPre.map((a) => a.it.nome), ...aBase.map((a) => a.it.nome), ...aDep.map((a) => a.it.nome), ...fatArqs.map((x) => x.it.nome)].concat(S ? [S.it.nome] : []).map((n) => n.split("/").pop()).concat(carArqs),
-      semMesAtual: !aAtu, sdcMotivo, bd: bdNome, bdMotivo, car: carArqs, carMotivo,
+      semMesAtual: !aAtu, sdcMotivo: PASSADO ? "janela passada: o Saldo de contas é a foto de hoje" : sdcMotivo, bd: bdNome,
+      todos: TODOS, possiveis: POSS, fim: FIM, passado: PASSADO, bdMotivo, car: carArqs, carMotivo,
       bdMod: BDA && BDA.it.modificado ? dia(new Date(BDA.it.modificado)) : "", carArqs: global.Carteira ? global.Carteira.resumoArqs(id.car) : [],
       // meses que podem ser escolhidos como comparação no detalhe (B → fatura B + 1)
       base: B, bases: Bs.map((m) => { const c = mesSeg(m); return { mes: m, nome: MESES[+m.slice(5) - 1], ab: AB[+m.slice(5) - 1], ciclo: c.slice(5) + "/" + c.slice(2, 4), abC: AB[+c.slice(5) - 1] }; }),
@@ -443,7 +451,7 @@
       // 3 bases do dia: arrecadação do mês, faturamento (prévia) do ciclo mais recente e saldo de contas
       arqs: (() => {
         const md = (it) => (it.modificado ? dia(new Date(it.modificado)) : "");
-        const mU = id.arr[id.arr.length - 1].mes, aU = id.arr.filter((x) => x.mes === mU), aM = { mes: mU, it: aU.map((x) => x.it).sort((a, b) => (a.modificado || 0) - (b.modificado || 0))[0] }, cU = id.fat[id.fat.length - 1].ciclo, fU = id.fat.filter((x) => x.ciclo === cU);
+        const mU = arrTodos[arrTodos.length - 1].mes, aU = arrTodos.filter((x) => x.mes === mU), aM = { mes: mU, it: aU.map((x) => x.it).sort((a, b) => (a.modificado || 0) - (b.modificado || 0))[0] }, cU = id.fat[id.fat.length - 1].ciclo, fU = id.fat.filter((x) => x.ciclo === cU);
         const fMin = fU.map((x) => ({ n: x.it.nome.split("/").pop(), m: md(x.it) })).sort((a, b) => (a.m || "").localeCompare(b.m || ""));
         return [
           { tipo: "arr", rot: "Arrecadação " + AB[+aM.mes.slice(5) - 1], mes: aM.mes, nome: aU.map((x) => x.it.nome.split("/").pop()).join(", "), mod: md(aM.it), diario: 1 },
@@ -465,7 +473,7 @@
     const id = await identificar(arquivos), it = [...id.arr, ...id.fat, ...id.sdc.slice(0, 1), ...id.bd.slice(0, 1), ...id.car].map((x) => x.it);
     if (!id.fat.length) return null;
     const h = hoje || new Date();
-    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb18"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [h.getFullYear(), h.getMonth() + 1, h.getDate(), "bb19"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.BasesBrutas = { montar, identificar, assinatura, ehSdcXlsx, ehBdXlsx };

@@ -388,6 +388,27 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 /* identidade Leste: faixa Azul Mar embaixo do cabeçalho; impressão em fundo branco */
 .topo{box-shadow:inset 0 -4px 0 #0027BD}
 @media print{html,body{background:#fff}.topo{box-shadow:none}}
+/* janela de 3 meses: botão no cabeçalho e popup (mesmo padrão do painel de condomínios) */
+.hdir{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.jbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.55);background:#fff;border-radius:10px;padding:5px 12px;cursor:pointer;font:600 13px var(--body);color:var(--marinho)}
+.jbtn:hover{background:#EEF2FF}.jbtn[hidden]{display:none}
+.jbtn .jm{display:inline-flex;align-items:center;gap:4px;font-size:14px}.jbtn .jm i{font-style:normal;color:#8A94A6;font-weight:400}
+.jbtn .jm b{border-radius:6px;padding:1px 6px}.jbtn .jm small{color:var(--muted);font-weight:600}
+.jbtn .r0,.jmes.r0,.jtag.r0{background:#E6E9F0;color:#4A5568}.jbtn .r1,.jmes.r1{background:#FFE7CC;color:var(--laranja-texto)}.jbtn .r2,.jmes.r2{background:var(--blue);color:#fff}
+.jbtn .jp{font-size:11.5px;color:var(--laranja-texto);font-weight:700}.jbtn.passado{background:#FFF6EC;border-color:var(--laranja)}
+.dlg.jan{width:min(900px,calc(100vw - 16px))}
+.jmeses{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}
+.jano{display:flex;align-items:center;gap:12px}.jy{font:700 13px var(--body);color:var(--muted);width:40px}
+.jgr{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;flex:1}
+.jmes{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 0 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:600 13px var(--body);color:var(--blue);min-height:44px}
+.jmes small{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;min-height:12px}
+.jmes:hover:not(:disabled):not(.r0):not(.r1):not(.r2){background:#EEF2FF}
+.jmes:disabled{cursor:not-allowed;color:#A0A8B8;background:#F5F6F9}.jmes.sem{opacity:.45;border-style:dashed}
+.jmes.r0{border-color:#B8C0CF}.jmes.r1{border-color:var(--laranja)}.jmes.r2{border-color:var(--blue);box-shadow:inset 0 -3px 0 var(--turquesa,#17E3CB)}
+.jinfo{margin:4px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--ink)}.jw{color:var(--laranja-texto);font-weight:600}
+.jfoot{display:flex;align-items:center;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.jfoot .sp{flex:1}.jsel{font-size:13px;color:var(--muted);font-weight:600}
+.jfoot .xbtn:disabled{opacity:.5;cursor:default}
+@media (max-width:640px){.hdir{align-items:flex-start}.jgr{grid-template-columns:repeat(6,1fr)}}
 </style>
 </head>
 <body>
@@ -399,7 +420,7 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
     <h1>Painel de cobrança · Fuga de débitos</h1>
     <div class="sub">Superintendência Leste: São Gonçalo, Maricá, Itaboraí, Tanguá e Saquarema</div>
   </div>
-  <div class="stamp" id="stamp"></div>
+  <div class="hdir"><div class="stamp" id="stamp"></div><button type="button" class="jbtn" id="jBtn" hidden></button></div>
 </header>
 <div class="pastabar">
   <button type="button" class="hbtn" id="btnPasta">📁 Conectar pasta</button>
@@ -437,6 +458,9 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
   <button type="button" class="btn" id="btnPasta2">📁 Conectar pasta</button>
   <p class="obs">Use o Chrome ou o Edge no computador. Na primeira vez, marque "Permitir em todas as visitas" para a pasta abrir sozinha nas próximas. No Firefox ou no celular, use o modo alternativo.</p>
 </section>
+<dialog class="dlg jan" id="dlgJan" aria-labelledby="jH"><div class="dh"><div><h2 id="jH">Meses comparados</h2><div class="note">Clique no mês atual da análise: os 2 meses anteriores entram sozinhos. Meses apagados não têm arrecadação na pasta ou não têm os 2 meses anteriores.</div></div><button type="button" class="x" id="jX" aria-label="Fechar">×</button></div>
+  <div class="db"><div class="jmeses" id="jMeses"></div><ul class="jinfo" id="jInfo"></ul>
+  <div class="jfoot"><span class="jsel" id="jSel"></span><span class="sp"></span><button type="button" class="chip" id="jUlt">Voltar para o mês mais recente</button><button type="button" class="xbtn" id="jAplica">Aplicar</button></div></div></dialog>
 <main id="painel" hidden>
 
 <section class="radar aba" data-aba="radar" id="radar" aria-labelledby="rh" hidden>
@@ -573,11 +597,11 @@ body.semsdc #top10 th:nth-child(8),body.semsdc #tb td:nth-child(8),body.semsdc #
 </main>
 </div>
 
-<script src="assets/xlsx_mini.js?v=38"></script>
-<script src="assets/pasta-conectada.js?v=38"></script>
-<script src="assets/bases-excel.js?v=38"></script>
-<script src="assets/carteira.js?v=38"></script>
-<script src="assets/bases-brutas.js?v=38"></script>
+<script src="assets/xlsx_mini.js?v=39"></script>
+<script src="assets/pasta-conectada.js?v=39"></script>
+<script src="assets/bases-excel.js?v=39"></script>
+<script src="assets/carteira.js?v=39"></script>
+<script src="assets/bases-brutas.js?v=39"></script>
 <script>
 const nf=new Intl.NumberFormat('pt-BR');
 let D=null,SD=null,FXN=[];
@@ -651,7 +675,7 @@ const mi=v=>v>=1e6?'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2
 const pct=(a,b)=>b?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'0%';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function renderResumo(){
-document.getElementById('stamp').textContent='Posição em '+D.hoje+(P.corte?' · pagamentos até '+P.corte:'');
+document.getElementById('stamp').textContent='Posição em '+D.hoje+(D.per&&D.per.passado?' (fim de '+ABM[+D.per.fim.slice(5)-1]+')':P.corte?' · pagamentos até '+P.corte:'');jResumo(D.per);
 
 const kp=[
  ['Clientes na base',nf.format(D.n),'Faturado '+P.ciclo+': '+mi(D.fat),''],
@@ -997,6 +1021,40 @@ function mostraAba(a,rolar){
   if(rolar){const lat=getComputedStyle($('abas')).position==='fixed',t=(lat?$('painel'):$('abas')).getBoundingClientRect().top+scrollY-(lat?12:0);if(scrollY>t)scrollTo({top:t,behavior:'smooth'});}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#abas [data-aba]');if(b)mostraAba(b.dataset.aba,1);});
+/* ---------- janela de 3 meses (mês atual da análise): padrão = o mês mais recente da pasta; vira sozinho quando chega o arquivo do mês novo ---------- */
+let FIM_SEL=lsGet('anl_fim')||'',JSEL='';
+const jAnt=ym=>{let[a,m]=ym.split('-').map(Number);m--;if(!m){m=12;a--;}return a+'-'+String(m).padStart(2,'0');};
+const jAb=ym=>ABM[+ym.slice(5)-1];
+function jJanela(T,fim){const W=[fim];while(W.length<3&&T.includes(jAnt(W[0])))W.unshift(jAnt(W[0]));return W;}
+let JPER=null;
+function jResumo(per){
+  const el=$('jBtn');JPER=per;
+  if(!per||!per.todos||!per.todos.length||INDEP||!ULTIMO_R){el.hidden=true;return;}
+  const W=jJanela(per.todos,per.fim);el.hidden=false;el.classList.toggle('passado',!!per.passado);
+  el.innerHTML=`<span class="ji" aria-hidden="true">📅</span><span class="jm">${W.map((m,k)=>`<b class="r${k+3-W.length}">${jAb(m)}</b>`).join('<i>→</i>')}<small>/${per.fim.slice(2,4)}</small></span>${per.passado?'<span class="jp">janela passada</span>':''}`;
+  el.title='Trocar os 3 meses comparados';
+}
+function drawJanela(){
+  const per=JPER,T=per.todos,ok=new Set(per.possiveis),W=jJanela(T,JSEL),ult=JSEL===T[T.length-1];
+  const anos=[...new Set(T.map(m=>m.slice(0,4)))];
+  $('jMeses').innerHTML=anos.map(a=>`<div class="jano"><div class="jy">${a}</div><div class="jgr">${ABM.map((ab,k)=>{
+    const ym=a+'-'+String(k+1).padStart(2,'0'),tem=T.includes(ym),r=W.indexOf(ym)+3-W.length,pode=ok.has(ym),em=W.includes(ym);
+    const dica=!tem?'Sem arrecadação na pasta':pode?'Comparar '+jJanela(T,ym).map(jAb).join(' → '):'Faltam os 2 meses anteriores na pasta';
+    return `<button type="button" class="jmes${em?' r'+r:''}${tem?'':' sem'}" ${pode?`data-jm="${ym}"`:'disabled'} title="${esc(dica)}"><span>${ab}</span><small>${em?['partida','transição','atual'][r]:''}</small></button>`;}).join('')}</div></div>`).join('');
+  const [a,m]=JSEL.split('-').map(Number),fimD=new Date(a,m,0).getDate()+'/'+String(m).padStart(2,'0')+'/'+a;
+  $('jInfo').innerHTML=`<li><b>Posição:</b> ${ult?'hoje (arquivos até a data do dia)':fimD+' (último dia de '+jAb(JSEL)+'). Vencida = vencimento antes dessa data e não paga até ela.'}</li>
+<li><b>Saldo de contas:</b> ${ult?'usado':'<span class="jw">não usado: é a foto de hoje e não mostra o débito de '+jAb(JSEL)+'. O débito vencido vem só das faturas.</span>'}</li>
+<li><b>Quando virar o mês:</b> com "mês mais recente", a análise anda sozinha assim que o arquivo de arrecadação do mês novo for colocado na pasta.</li>`;
+  $('jSel').textContent=W.map(jAb).join(' → ')+' /'+JSEL.slice(2,4);
+  $('jAplica').disabled=JSEL===per.fim;$('jUlt').hidden=ult;
+}
+document.getElementById('jBtn').addEventListener('click',()=>{if(!JPER)return;JSEL=JPER.fim;drawJanela();document.getElementById('dlgJan').showModal();});
+document.getElementById('jX').addEventListener('click',()=>document.getElementById('dlgJan').close());
+document.getElementById('dlgJan').addEventListener('click',e=>{if(e.target.id==='dlgJan')document.getElementById('dlgJan').close();const b=e.target.closest('[data-jm]');if(b){JSEL=b.dataset.jm;drawJanela();}});
+document.getElementById('jUlt').addEventListener('click',()=>{JSEL=JPER.todos[JPER.todos.length-1];drawJanela();});
+document.getElementById('jAplica').addEventListener('click',async()=>{
+  const T=JPER.todos;FIM_SEL=JSEL===T[T.length-1]?'':JSEL;lsSet('anl_fim',FIM_SEL);BASE_SEL='';lsSet('anl_base','');
+  $('dlgJan').close();aviso('Calculando a análise com os meses escolhidos...');await processa(ULTIMO_R);});
 /* ---------- mês de comparação do detalhe (recalcula as bases com outro mês base) ---------- */
 let BASE_SEL=lsGet('anl_base')||'',ULTIMO_R=null;
 function desenhaMeses(per){
@@ -1155,10 +1213,10 @@ async function doBrutas(r){
   for(const it of cands){const f=await arquivoAtual(it);it.arquivo=f;if(f&&f.size!=null){it.tamanho=f.size;if(f.lastModified)it.modificado=new Date(f.lastModified);}}
   const id=await BasesBrutas.identificar(cands);
   if(!id.fat.length)return null;
-  const ch0=await BasesBrutas.assinatura(cands),chave=ch0&&ch0+'|base='+BASE_SEL,slot='bb:'+BASE_SEL; // um cache por mês de comparação
+  const ch0=await BasesBrutas.assinatura(cands),chave=ch0&&ch0+'|base='+BASE_SEL+'|fim='+FIM_SEL,slot='bb:'+BASE_SEL+'|'+FIM_SEL; // um cache por mês de comparação e janela
   if(chave){const c=await cacheLer(chave,slot);if(c){aviso('Usando os dados já calculados hoje (as bases não mudaram).');return c;}}
   const t0=Date.now();
-  const m=await BasesBrutas.montar(cands,(t,fr)=>{aviso(t+' '+Math.round(fr*100)+'%');barra(fr);},{base:BASE_SEL||undefined});
+  const m=await BasesBrutas.montar(cands,(t,fr)=>{aviso(t+' '+Math.round(fr*100)+'%');barra(fr);},{base:BASE_SEL||undefined,fim:FIM_SEL||undefined});
   console.info('Bases lidas em',(Date.now()-t0)/1000,'s');
   if(chave)cacheGravar(chave,m,slot);
   return m;
