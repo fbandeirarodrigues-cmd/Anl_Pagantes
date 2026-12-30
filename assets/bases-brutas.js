@@ -113,7 +113,7 @@
     return /\.xlsx$/i.test(nome) && !nome.startsWith("~$") && (/^base[\s_.-]*mat/i.test(nome) || /(^|\/)[^/]*matr[ií]cula[^/]*\//i.test(c) || /(^|\/)bd[\s_-]*matr[^/]*\//i.test(c));
   }
   async function identificar(arquivos) {
-    const arr = [], fat = [], sdc = [], bd = [];
+    const arr = [], fat = [], sdc = [], bd = [], semCab = [];
     for (const it of arquivos) {
       const nome = it.nome.split("/").pop(), low = nome.toLowerCase();
       if (low.startsWith("~$")) continue;
@@ -134,6 +134,13 @@
         const ciclo = r0 ? r0[2] + "-" + p2(r0[1]) : mn ? mn[2] + "-" + p2(mn[1]) : null;
         if (ciclo) fat.push({ it, h, ciclo });
       } else if (c.includes("numligacao") && c.includes("saldototal")) sdc.push({ it, h, tipo: "csv" });
+      else if (/acomp.*arrecada/i.test(nome)) semCab.push({ it, h }); // parte de um arquivo dividido, sem a linha de cabeçalho
+    }
+    // arrecadação dividida em partes (ex.: "R4 2", "R4 3") que vieram sem cabeçalho: usa o cabeçalho de outro arquivo do mesmo mês
+    for (const x of semCab) {
+      const nome = x.it.nome.split("/").pop(), mn = /(\d{2})\.(\d{2})\s*-/.exec(nome); if (!mn) continue;
+      const mes = "20" + mn[1] + "-" + mn[2], irmao = arr.find((a) => a.mes === mes); if (!irmao) continue;
+      arr.push({ it: x.it, mes, semCab: 1, h: { enc: x.h.enc, sep: irmao.h.sep, pular: -1, cab: irmao.h.cab, linhas: [] } });
     }
     // Arrecadação e fatura: o mês/ciclo pode ter vários arquivos (ex.: arrecadação R1 + R4; fatura 401 a 421 + 65), todos somados;
     // o mesmo arquivo (mesmo nome) em duas pastas conta uma vez só, o mais recente.
